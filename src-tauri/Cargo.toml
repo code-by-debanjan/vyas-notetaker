@@ -2,6 +2,7 @@
 name = "vyas-notetaker"
 version = "0.1.0"
 description = "A local, offline plain-text notetaker"
+license = "MIT"
 authors = ["Debanjan"]
 edition = "2024"
 

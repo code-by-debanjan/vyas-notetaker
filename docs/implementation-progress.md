@@ -354,3 +354,17 @@ Keyboard rectangles cap at 10,000 rows/100,000 columns. Ordinary Begin/End Selec
 and column mode clear one another; status exposes active column mode.
 Ragged-line, tab, virtual-delete, pointer-geometry and undo tests plus production
 build pass. Physical Alt-drag/crosshair behavior on both OSes remains manual QA.
+
+## Scenario 27 - packaging preparation
+
+Host-specific local runners execute tests/audits/notices, build Windows NSIS/MSI
+or macOS app/DMG and generate fresh-artifact SHA-256 manifests. Platform config
+keeps WebView2 bootstrapper handling, rejects downgrades and enables macOS hardened
+runtime with a provisional macOS 14 floor. No CI or updater was enabled.
+Local Windows packaging completed all gates: unsigned NSIS 2,172,166 bytes and
+MSI 3,158,016 bytes, both inspected NotSigned. 537 dependency notices were generated;
+38 require license-text review. npm audit is clean; five Cargo Linux-stack warnings
+remain visible. See release-preparation.md for hashes and audit triage.
+**Not complete as a release:** signing credentials, notarization/macOS build,
+CI-only artifact policy, license/security review and clean-machine installation
+are external gates. No unsigned artifact is represented as a production release.

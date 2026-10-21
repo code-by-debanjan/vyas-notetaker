@@ -9,7 +9,11 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
-    "test:security": "node --test tests/security.test.mjs"
+    "test:security": "node --test tests/security.test.mjs",
+    "test:packaging": "node --test tests/packaging.test.mjs",
+    "notices": "node scripts/notices.mjs",
+    "package:windows": "node scripts/package.mjs windows",
+    "package:macos": "node scripts/package.mjs macos"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
