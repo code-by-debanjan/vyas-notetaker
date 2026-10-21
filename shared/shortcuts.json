@@ -3,6 +3,8 @@
   "edit.undo": { "label": "Undo", "win": "Ctrl+Z", "mac": "Cmd+Z", "secondary": [], "editorLocal": true },
   "edit.redo": { "label": "Redo", "win": "Ctrl+Y", "mac": "Cmd+Shift+Z", "secondary": [], "editorLocal": true },
   "file.save": { "label": "Save", "win": "Ctrl+S", "mac": "Cmd+S", "secondary": [] },
+  "file.open": { "label": "Open...", "win": "Ctrl+O", "mac": "Cmd+O", "secondary": [] },
+  "file.saveAs": { "label": "Save As...", "win": "Ctrl+Alt+S", "mac": "Cmd+Alt+S", "secondary": [] },
   "format.wordWrap": { "label": "Word Wrap", "win": null, "mac": null, "secondary": [] },
   "app.quit": { "label": "Quit", "win": "Alt+F4", "mac": "Cmd+Q", "secondary": [] },
   "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] }

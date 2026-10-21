@@ -1,9 +1,12 @@
 mod menu;
+mod commands;
+mod error;
 use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(commands::files::Files::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
@@ -28,7 +31,7 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(|app, event| { let _ = app.emit("menu://command", event.id().as_ref()); })
-        .invoke_handler(tauri::generate_handler![menu::set_menu_state])
+        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

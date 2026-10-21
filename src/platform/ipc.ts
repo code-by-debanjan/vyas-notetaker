@@ -10,3 +10,41 @@ export const setMenuState = (patch: MenuPatch[]) => native
 export const onMenuCommand = (run: (id: string) => void) => native
   ? listen<string>("menu://command", event => run(event.payload))
   : Promise.resolve(() => {});
+
+export type FileMetadata = { path: string; encoding: string; bom: boolean; eol: "LF" | "CRLF" | "CR"; hadErrors: boolean };
+function requireNative() {
+  if (!native) throw new Error("File and clipboard operations are available in the desktop app only.");
+}
+export function encodePacket(metadata: FileMetadata, text: string): Uint8Array {
+  const encoder = new TextEncoder();
+  const header = encoder.encode(JSON.stringify(metadata));
+  const content = encoder.encode(text);
+  const result = new Uint8Array(4 + header.length + content.length);
+  new DataView(result.buffer).setUint32(0, header.length, true);
+  result.set(header, 4); result.set(content, 4 + header.length);
+  return result;
+}
+export function decodePacket(bytes: ArrayBuffer): { metadata: FileMetadata; text: string } {
+  if (bytes.byteLength < 4) throw new Error("Invalid file response.");
+  const size = new DataView(bytes).getUint32(0, true);
+  if (size > 65536 || size + 4 > bytes.byteLength) throw new Error("Invalid file metadata size.");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const metadata = JSON.parse(decoder.decode(bytes.slice(4, size + 4))) as FileMetadata;
+  if (typeof metadata.path !== "string" || typeof metadata.encoding !== "string" ||
+    typeof metadata.bom !== "boolean" || typeof metadata.hadErrors !== "boolean" || !["LF", "CRLF", "CR"].includes(metadata.eol)) {
+    throw new Error("Invalid file metadata.");
+  }
+  return { metadata, text: decoder.decode(bytes.slice(size + 4)) };
+}
+export async function chooseFilePath(save: boolean, suggested?: string) {
+  requireNative();
+  return invoke<string | null>("choose_file_path", { save, suggested });
+}
+export async function readFile(path: string) {
+  requireNative();
+  return decodePacket(await invoke<ArrayBuffer>("read_file", { path }));
+}
+export async function writeFile(metadata: FileMetadata, text: string) {
+  requireNative();
+  return invoke<void>("write_file", encodePacket(metadata, text));
+}

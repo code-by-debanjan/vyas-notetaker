@@ -17,8 +17,8 @@ test("disabled and unknown commands do not dispatch; dirty state drives Save", a
   const state = useDocuments.getState().document.state;
   useDocuments.getState().updateState(state.update({ changes: { from: 0, insert: "notes" } }).state);
   expect(deriveMenuState().find(item => item.id === "file.save")?.enabled).toBe(true);
-  expect(await commands.run("file.save")).toBe(true);
-  expect(useDocuments.getState().document.isDirty).toBe(false);
+  expect(commands.enabled("file.save")).toBe(true);
+  expect(useDocuments.getState().document.isDirty).toBe(true);
 });
 test("Word Wrap command drives the menu checkmark", async () => {
   await commands.run("format.wordWrap");

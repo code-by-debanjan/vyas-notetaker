@@ -19,6 +19,8 @@ type Documents = {
   updateState: (state: EditorState) => void;
   reset: () => void;
   markSaved: () => void;
+  replace: (document: Document) => void;
+  saved: (id: string, path: string, savedDoc: Text) => void;
 };
 export const useDocuments = create<Documents>(set => ({
   document: makeDocument(),
@@ -26,4 +28,9 @@ export const useDocuments = create<Documents>(set => ({
     isDirty: !state.doc.eq(store.document.savedDoc) } })),
   reset: () => set({ document: makeDocument() }),
   markSaved: () => set(store => ({ document: { ...store.document, savedDoc: store.document.state.doc, isDirty: false } })),
+  replace: document => set({ document }),
+  saved: (id, path, savedDoc) => set(store => store.document.id !== id ? store : ({ document: {
+    ...store.document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false,
+    isDirty: !store.document.state.doc.eq(savedDoc),
+  } })),
 }));

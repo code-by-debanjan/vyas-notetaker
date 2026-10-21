@@ -2,13 +2,10 @@ import { commands } from "./registry";
 import { useDocuments } from "../state/documents";
 import { useSettings } from "../state/settings";
 import { undo, redo, undoDepth, redoDepth } from "@codemirror/commands";
+import { setupFileCommands } from "./handlers/file";
 
 export function setupCommands() {
-  commands.register("file.new", { run: () => useDocuments.getState().reset() });
-  commands.register("file.save", {
-    run: () => useDocuments.getState().markSaved(),
-    enabled: () => useDocuments.getState().document.isDirty,
-  });
+  setupFileCommands();
   commands.register("edit.undo", {
     run: () => { undo({ state: useDocuments.getState().document.state, dispatch: transaction => useDocuments.getState().updateState(transaction.state) }); },
     enabled: () => undoDepth(useDocuments.getState().document.state) > 0,

@@ -22,11 +22,13 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         Ok(result)
     };
     let new = item("file.new", "New", true)?;
+    let open = item("file.open", "Open...", true)?;
+    let save_as = item("file.saveAs", "Save As...", true)?;
     let save = item("file.save", "Save", false)?;
     let undo = item("edit.undo", "Undo", false)?;
     let redo = item("edit.redo", "Redo", false)?;
     let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).build()?;
-    let file = SubmenuBuilder::new(app, "File").item(&new).item(&save).build()?;
+    let file = SubmenuBuilder::new(app, "File").item(&new).item(&open).separator().item(&save).item(&save_as).build()?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
     #[cfg(target_os = "macos")]

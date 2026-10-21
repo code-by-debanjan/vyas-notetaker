@@ -69,3 +69,25 @@ characters are highlighted; wrapping is guarded for existing very long lines.
 Four focused tests, frontend build and native compile check pass. Browser preview
 renders the editor. Integrated-browser synthetic typing/fill did not reliably
 exercise history, so physical keyboard/WebView testing remains required.
+
+## Scenario 4 - core file operations
+
+Native Open/Save dialogs grant paths in Rust; no arbitrary frontend paths are
+accepted for writes. BOM-first decoding with UTF-8 validation/chardetng fallback,
+UTF-16 LE/BE support, encoding-loss checks, normalized editor newlines and restored
+LF/CRLF/CR on Save. Metadata plus UTF-8 content uses length-prefixed raw-byte IPC,
+not huge JSON strings. File I/O/encoding run on blocking workers. Saves use a
+same-directory private tempfile, flush/fsync, permission preservation and atomic
+replacement; symlinks resolve to their targets. Timestamp/size conflicts and
+decode-error overwrites fail with a structured error. Save As to a different
+file remains possible. Snapshot identity prevents a save from clearing newer edits.
+New/Open/Save/Save As menu IDs use the registry; file errors use a focus-trapped
+native HTML dialog, and decode errors show a banner. Four native integrity tests,
+six frontend tests, frontend build and security gate pass. Native picker flows
+and macOS filesystem semantics remain interactive QA tasks. The 100 MiB hard
+limit and refusal of NUL-heavy binaries are conservative initial policies.
+
+Dependencies: encoding_rs/chardetng (Apache-2.0/MIT) for proven encoding codecs
+and detection, tempfile (MIT/Apache-2.0) for safe atomic staging, dunce
+(CC0-1.0) for usable canonical Windows paths. Lockfiles capture exact resolutions.
+Vite currently warns about a ~501 kB JS chunk; optimize in Scenario 25.
