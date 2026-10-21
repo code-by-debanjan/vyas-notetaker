@@ -13,8 +13,11 @@ fn print_webview(app: tauri::AppHandle) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .manage(commands::files::Files::default())
+        .manage(commands::recovery::Recovery::default())
+        .manage(commands::inputs::Pending::default())
         .manage(close::CloseState::default())
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, cwd| {
+            commands::inputs::queue(app, arguments.into_iter().skip(1).collect(), &cwd);
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
@@ -27,6 +30,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
             menu::install(app.handle())?;
+            commands::inputs::queue(app.handle(), std::env::args().skip(1).collect(), &std::env::current_dir()?.to_string_lossy());
             tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
                 .on_navigation(|url| {
                     (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
@@ -46,10 +50,14 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, commands::files::file_action, commands::files::check_encoding, commands::persistence::load_settings, commands::persistence::save_settings, commands::compare::compare_texts, commands::session::load_session, commands::session::save_session, close::complete_close, print_webview])
+        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, commands::files::file_action, commands::files::check_encoding, commands::persistence::load_settings, commands::persistence::save_settings, commands::compare::compare_texts, commands::session::load_session, commands::session::save_session, commands::recovery::persist_workspace, commands::recovery::load_workspace, commands::recovery::read_draft, commands::inputs::take_pending_files, close::complete_close, print_webview])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { ref urls } = event {
+                commands::inputs::queue(app, urls.iter().filter_map(|url| url.to_file_path().ok().map(|path| path.to_string_lossy().into_owned())).collect(), "/");
+            }
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
                 if app.state::<close::CloseState>().requires_confirmation() {
                     api.prevent_exit();

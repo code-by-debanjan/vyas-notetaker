@@ -1,4 +1,4 @@
-use super::files::{grant_read, resolve_encoding, validate_path, Files};
+use super::files::{grant_missing, grant_read, resolve_encoding, validate_path, Files};
 use crate::error::AppError;
 use std::{fs, io::{Read, Write}};
 use tauri::{AppHandle, State};
@@ -48,7 +48,7 @@ pub async fn load_session(app: AppHandle, files: State<'_, Files>) -> Result<Opt
     let Some(mut session) = session else { return Ok(None) };
     for tab in &mut session.tabs {
         tab.missing = !std::path::Path::new(&tab.path).is_file();
-        if !tab.missing { tab.path = grant_read(&files, &tab.path)?; }
+        if !tab.missing { tab.path = grant_read(&files, &tab.path)?; } else { grant_missing(&files, &tab.path)?; }
     }
     Ok(Some(session))
 }

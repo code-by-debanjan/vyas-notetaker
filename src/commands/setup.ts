@@ -17,6 +17,7 @@ import { setupCompareCommands } from "./handlers/compare";
 import { setupSessionCommands } from "./handlers/session";
 
 export function setupCommands() {
+  commands.setGuard(id => !(useDocuments.getState().document?.pending && (id.startsWith("edit.") || id.startsWith("encoding.") || id.startsWith("search."))));
   setupFileCommands();
   setupClipboardCommands();
   setupTabCommands();

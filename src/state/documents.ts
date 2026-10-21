@@ -8,7 +8,10 @@ export type Document = {
   savedDoc: Text; isDirty: boolean; encoding: string; bom: boolean;
   eol: "LF" | "CRLF" | "CR"; hadErrors: boolean; scroll: { top: number; left: number };
   metadataDirty?: boolean;
+  savedFormat?: { encoding: string; bom: boolean; eol: "LF" | "CRLF" | "CR" };
   missing?: boolean;
+  pending?: boolean;
+  recovery?: { hasDraft: boolean; anchor: number; head: number; top: number; left: number; isDirty: boolean };
 };
 let untitled = 0;
 export function makeDocument(text = ""): Document {
@@ -54,7 +57,7 @@ export const useDocuments = create<Documents>(set => ({
   reset: () => set(() => { const document = makeDocument(); return active([document], document.id); }),
   replace: document => set(store => active(store.documents.map(item => item.id === store.activeId ? document : item), document.id)),
   saved: (id, path, savedDoc) => set(store => active(store.documents.map(document => document.id !== id ? document : {
-    ...document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false, metadataDirty: false,
+    ...document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false, metadataDirty: false, savedFormat: { encoding: document.encoding, bom: document.bom, eol: document.eol },
     isDirty: !document.state.doc.eq(savedDoc),
   }), store.activeId)),
   add: (document = makeDocument()) => set(store => {

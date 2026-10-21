@@ -146,8 +146,8 @@ size/startup/full-memory baselines remain open QA gates, not claimed passes.
 
 GitHub API reported **zero workflows**. No CI files were created; each scenario
 is committed and pushed in order with `[skip ci]`. The initial milestone stopped
-after Scenario 7; subsequent milestones are recorded below. Automatic drafts/recovery are Scenario 18,
-so this development build cannot recover unsaved text after a crash/forced exit.
+after Scenario 7; subsequent milestones are recorded below. Draft/recovery support
+is recorded in Scenario 18 below.
 
 ## Scenario 8 - extended file operations
 
@@ -250,3 +250,20 @@ Missing files become recoverable placeholders. Loading defaults to replace with
 one unsaved batch prompt; internal openMany also supports adding sessions.
 Schema/atomic-load/missing-placeholder tests and builds pass (10 Rust tests).
 Named sessions exclude untitled text and reveal file paths if shared.
+
+## Scenario 18 - automatic restore and drafts
+
+Rust atomically writes path-only session metadata after bounded plaintext draft
+files; save/discard cleanup follows the metadata commit. Drafts are app-owned,
+20 MiB/document, 100 MiB total, with orphan-age cleanup and private Unix directory
+permissions (Windows inherits per-user app-data ACLs). Snapshot paths must already
+be authorized. Binary payloads avoid JSON-encoding document text.
+The active tab hydrates before interaction; inactive tabs hydrate on activation,
+Save or Close. Drafts, cursor, scroll, metadata dirtiness and missing-file state
+restore independently of named sessions. Serialized frontend writes prevent stale
+snapshots winning. Approved quit flushes explicit discard choices without retaining
+discarded text/encoding. CLI/second-instance/macOS file-open events use a bounded
+validated queue and only open tabs. Draft caching defaults on, with the preference
+control added in Scenario 19; plaintext is not encryption.
+Recovery packet/hydration/lifecycle tests, 12 Rust tests, build and security gate
+pass. Real forced-termination/relaunch and native OS-event QA remain open.

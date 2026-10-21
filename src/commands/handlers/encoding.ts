@@ -20,7 +20,8 @@ export function setupEncodingCommands() {
           useDocuments.getState().patch(document.id, { state: replacement.state, savedDoc: replacement.savedDoc, isDirty: false, metadataDirty: false, ...metadata });
         } else {
           const encoding = await checkEncoding({ path: document.path ?? "", encoding: option.encoding, bom: option.bom, eol: document.eol, hadErrors: false }, document.state.doc.toString());
-          useDocuments.getState().patch(document.id, { encoding, bom: option.bom, isDirty: true, metadataDirty: true });
+          useDocuments.getState().patch(document.id, { encoding, bom: option.bom, isDirty: true, metadataDirty: true,
+            savedFormat: document.savedFormat ?? { encoding: document.encoding, bom: document.bom, eol: document.eol } });
         }
       }),
     });

@@ -37,6 +37,8 @@ export function EditorHost() {
     });
     const scroll = () => useDocuments.getState().setScroll(activeId, view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft);
     view.scrollDOM.addEventListener("scroll", scroll, { passive: true });
+    view.scrollDOM.scrollTop = useDocuments.getState().document!.scroll.top;
+    view.scrollDOM.scrollLeft = useDocuments.getState().document!.scroll.left;
     view.focus();
     return () => { unsubscribe(); settings(); search(); view.scrollDOM.removeEventListener("scroll", scroll); view.destroy(); };
   }, []);

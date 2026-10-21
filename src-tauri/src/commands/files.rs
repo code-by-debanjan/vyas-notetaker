@@ -54,6 +54,15 @@ pub fn grant_read(files: &Files, path: &str) -> Result<String, AppError> {
     lock(files)?.insert(path.clone(), Grant { stamp: stamp(&path)?, had_errors: false });
     Ok(path.to_string_lossy().into_owned())
 }
+pub fn grant_missing(files: &Files, path: &str) -> Result<(), AppError> {
+    let path = validate_path(path)?;
+    lock(files)?.insert(path, Grant { stamp: None, had_errors: false }); Ok(())
+}
+pub fn known_path(files: &Files, path: &str) -> Result<bool, AppError> {
+    let path = validate_path(path)?;
+    let resolved = if path.exists() { resolve(&path)? } else { path };
+    Ok(lock(files)?.contains_key(&resolved))
+}
 pub fn validate_path(path: &str) -> Result<PathBuf, AppError> {
     let path = Path::new(path);
     if !path.is_absolute() || path.as_os_str().is_empty() || path.components().any(|part| matches!(part, Component::ParentDir | Component::CurDir)) {

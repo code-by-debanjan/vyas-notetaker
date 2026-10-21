@@ -2,6 +2,7 @@ import { commands } from "../registry";
 import { chooseFilePath, readFile, writeFile } from "../../platform/ipc";
 import { makeDocument, useDocuments } from "../../state/documents";
 import { useUI } from "../../state/ui";
+import { ensureHydrated, flushRecovery } from "../../platform/recovery";
 
 export async function withFileOperation(action: () => Promise<unknown>) {
   if (useUI.getState().busy) return false;
@@ -9,6 +10,8 @@ export async function withFileOperation(action: () => Promise<unknown>) {
   try { return await action(); } finally { useUI.setState({ busy: false }); }
 }
 export async function saveDocument(saveAs = false): Promise<boolean> {
+  const active = useDocuments.getState().document;
+  if (active?.pending) await ensureHydrated(active.id);
   const document = useDocuments.getState().document;
   if (!document) return false;
   if (!saveAs && document.hadErrors) throw new Error("This file had decoding errors. Use Save As to a different file to keep the original bytes intact.");
@@ -20,6 +23,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   const snapshot = document.state.doc;
   await writeFile({ path, encoding: document.encoding, eol: document.eol, bom: document.bom, hadErrors: false }, snapshot.toString());
   useDocuments.getState().saved(document.id, path, snapshot);
+  await flushRecovery();
   return true;
 }
 export function setupFileCommands() {

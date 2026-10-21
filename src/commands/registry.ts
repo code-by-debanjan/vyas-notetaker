@@ -8,9 +8,12 @@ export const shortcuts = { ...baseShortcuts, ...Object.fromEntries(encodings.fla
 } as typeof baseShortcuts & Record<`encoding.${"set" | "convert"}.${string}`, { label: string; win: null; mac: null; secondary: string[] }>;
 type Handler = { run: (argument?: unknown) => void | Promise<unknown>; enabled?: () => boolean };
 const handlers = new Map<CommandId, Handler>();
+let guard: (id: CommandId) => boolean = () => true;
 export const commands = {
+  setGuard(check: (id: CommandId) => boolean) { guard = check; },
   register(id: CommandId, handler: Handler) { handlers.set(id, handler); },
   enabled(id: CommandId) {
+    if (!guard(id)) return false;
     if (useCompare.getState().active && (id.startsWith("edit.") || id.startsWith("file.") || id.startsWith("encoding.") || id.startsWith("search."))) return false;
     const handler = handlers.get(id);
     return !!handler && (handler.enabled?.() ?? true);

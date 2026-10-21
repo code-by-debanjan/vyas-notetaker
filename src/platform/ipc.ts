@@ -81,3 +81,10 @@ export async function compareTexts(left: string, right: string) {
 export type Session = { version: 1; tabs: { path: string; encoding: string; bom?: boolean; missing?: boolean }[] };
 export const loadSession = () => { requireNative(); return invoke<Session | null>("load_session"); };
 export const saveSession = (session: Session) => { requireNative(); return invoke<boolean>("save_session", { session }); };
+export type RecoveryTab = { id: string; path: string | null; name: string; encoding: string; bom: boolean; eol: "LF" | "CRLF" | "CR"; isDirty: boolean; anchor: number; head: number; top: number; left: number; hasDraft: boolean; draftLength?: number; missing?: boolean; savedFormat?: { encoding: string; bom: boolean; eol: "LF" | "CRLF" | "CR" } };
+export type WorkspaceSnapshot = { version: 1; activeId: string | null; draftCaching: boolean; tabs: RecoveryTab[] };
+export const loadWorkspace = () => native ? invoke<WorkspaceSnapshot | null>("load_workspace") : Promise.resolve(null);
+export const persistWorkspace = (packet: Uint8Array) => native ? invoke<void>("persist_workspace", packet) : Promise.resolve();
+export async function readDraft(id: string) { requireNative(); return new TextDecoder("utf-8", { fatal: true }).decode(await invoke<ArrayBuffer>("read_draft", { id })); }
+export const takePendingFiles = () => native ? invoke<string[]>("take_pending_files") : Promise.resolve([]);
+export const onOpenFiles = (receive: () => void) => native ? listen("app://open-files", receive) : Promise.resolve(() => {});

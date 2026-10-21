@@ -5,11 +5,13 @@ import { saveDocument, withFileOperation } from "./file";
 import { completeClose } from "../../platform/ipc";
 import { commands } from "../registry";
 import { useUI } from "../../state/ui";
+import { ensureHydrated, flushRecovery } from "../../platform/recovery";
 
 export async function approveClose(ids: string[], ask: (name: string) => Promise<Decision> = requestUnsaved,
   save: () => Promise<boolean> = saveDocument): Promise<boolean> {
   const discarded = new Map<string, Text>();
   for (;;) {
+    for (const id of ids) if (useDocuments.getState().documents.find(document => document.id === id)?.pending) await ensureHydrated(id);
     const document = useDocuments.getState().documents.find(item => ids.includes(item.id) && item.isDirty && !discarded.get(item.id)?.eq(item.state.doc));
     if (!document) return true;
     useDocuments.getState().activate(document.id);
@@ -36,11 +38,13 @@ export function setupCloseCommands() {
   commands.register("app.quit", { run: () => withFileOperation(async () => {
     const ids = useDocuments.getState().documents.map(document => document.id);
     if (!(await approveClose(ids))) return false;
+    await flushRecovery(new Set(useDocuments.getState().documents.filter(document => document.isDirty).map(document => document.id)));
     await completeClose();
     return true;
   }), enabled: () => !useUI.getState().busy });
 }
 export async function approveBatch(ids: string[]) {
+  for (const id of ids) if (useDocuments.getState().documents.find(document => document.id === id)?.pending) await ensureHydrated(id);
   const dirty = useDocuments.getState().documents.filter(document => ids.includes(document.id) && document.isDirty);
   if (!dirty.length) return true;
   const decision = await requestUnsaved(dirty.map(document => document.name).join(", "));
