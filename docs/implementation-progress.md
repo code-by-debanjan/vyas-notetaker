@@ -216,3 +216,14 @@ matches cap at 20,000 with an overflow indicator. Inline Find, match-case, F3/
 Shift+F3, Escape/focus return and token-backed CodeMirror decorations are wired.
 Engine/navigation/worker-timeout tests, frontend worker build and native menu
 compile pass. Worker behavior in both native WebViews remains an interactive gate.
+
+## Scenario 15 - full Find and Replace
+
+The movable non-modal panel has Find/Replace tabs, all options and mode controls,
+inline regex errors and resize containment. Regex/Extended replacement, captures,
+single-step Replace All and stale-result refusal are tested. Replacement refuses
+truncated result sets instead of silently replacing only the visible cap.
+Volatile/select queries use transient workers without mutating stored query,
+history or decorations. Ctrl+F opens the full panel; macOS Replace is Cmd+Opt+F
+to avoid Hide. These are the proposed Q11/Q27 mappings. Phase C gate: 34 frontend
+tests, worker/frontend build and native menu compile pass; physical WebView QA open.

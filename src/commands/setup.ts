@@ -12,6 +12,7 @@ import { setupEncodingCommands } from "./handlers/encoding";
 import { setupExtendedEditCommands } from "./handlers/extendedEdit";
 import { useSearch } from "../state/search";
 import { closeSearch, navigateMatch } from "../search/controller";
+import { setupSearchCommands } from "./handlers/search";
 
 export function setupCommands() {
   setupFileCommands();
@@ -21,6 +22,7 @@ export function setupCommands() {
   setupExtendedFileCommands();
   setupEncodingCommands();
   setupExtendedEditCommands();
+  setupSearchCommands();
   commands.register("search.incremental", { run: () => useSearch.setState({ open: true, panel: null }), enabled: () => !!useDocuments.getState().document });
   commands.register("search.close", { run: closeSearch });
   commands.register("search.query", { run: value => { if (typeof value === "string") useSearch.setState({ term: value }); } });

@@ -90,6 +90,19 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .find-bar button:hover, .find-bar button[aria-pressed="true"] { background: var(--surface-hover); }
 .search-match { background: var(--match); }
 .search-match.current { background: var(--match-active); }
+.find-replace { position: fixed; z-index: 5; width: min(540px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 12px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog); }
+.find-replace header { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; margin-bottom: 12px; }
+.find-replace button { min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.find-replace button[aria-selected="true"] { background: var(--accent); color: var(--accent-contrast); }
+.find-replace .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; }
+.search-fields label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 8px; }
+.search-fields input, dialog input { min-width: 0; width: 100%; height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.search-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+.search-options label, .find-replace fieldset label { display: flex; align-items: center; gap: 6px; }
+.find-replace fieldset { display: flex; flex-wrap: wrap; gap: 12px; border: 1px solid var(--border); margin: 0 0 12px; }
+.find-replace .dot-all { flex-basis: 100%; padding-left: 16px; }
+.find-replace footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.search-error { color: var(--danger); overflow-wrap: anywhere; }
 .tab-bar { display: flex; flex: 0 0 36px; min-width: 0; background: var(--surface); border-bottom: 1px solid var(--border); }
 .tab-strip { display: flex; align-items: stretch; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .tab { position: relative; display: flex; align-items: center; gap: 4px; flex: 0 0 180px; max-width: 220px; min-width: 100px; padding-left: 12px; border-top: 2px solid transparent; border-right: 1px solid var(--border); cursor: default; }

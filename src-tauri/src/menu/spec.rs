@@ -63,6 +63,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
     let search = SubmenuBuilder::new(app, "Search").build()?;
     for (id, label) in [("search.incremental", "Incremental Search"), ("search.next", "Find Next"), ("search.previous", "Find Previous")] { search.append(&item(id, label, false)?)?; }
+    for (id, label) in [("search.find", "Find..."), ("search.replace", "Replace..."), ("search.selectNext", "Select and Find Next"), ("search.selectPrevious", "Select and Find Previous"), ("search.volatileNext", "Find Volatile Next"), ("search.volatilePrevious", "Find Volatile Previous")] { search.append(&item(id, label, false)?)?; }
     for (id, label) in [("format.increaseFont", "Increase Font"), ("format.decreaseFont", "Decrease Font"), ("format.resetFont", "Reset Font")] { format.append(&item(id, label, true)?)?; }
     let encoding_menu = SubmenuBuilder::new(app, "Encoding").build()?;
     let mut encoding_entries = Vec::new();

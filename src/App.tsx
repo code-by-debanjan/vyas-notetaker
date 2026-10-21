@@ -16,6 +16,7 @@ import { TextPrompt } from "./dialogs/TextPrompt";
 import { installSettings } from "./platform/settings";
 import { installSearch } from "./search/controller";
 import { FindBar } from "./search/FindBar";
+import { FindReplaceDialog } from "./search/FindReplaceDialog";
 
 setupCommands();
 export default function App() {
@@ -41,5 +42,6 @@ export default function App() {
     <FileErrorDialog />
     <UnsavedChanges />
     <TextPrompt />
+    <FindReplaceDialog />
   </main>;
 }

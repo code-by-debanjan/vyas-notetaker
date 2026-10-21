@@ -41,6 +41,8 @@ export function navigateMatch(backward: boolean) {
   const position = backward ? selection.from : selection.to + (selection.empty && matches.some(match => match.from === selection.from && match.from === match.to) ? 1 : 0);
   const index = nextIndex(matches, position, backward, options.wrap);
   if (index < 0) return;
+  const term = useSearch.getState().term;
+  if (term) useSearch.setState(state => ({ history: [term, ...state.history.filter(item => item !== term)].slice(0, 20) }));
   useSearch.setState({ active: index });
   const match = matches[index];
   useDocuments.getState().updateState(document.state.update({ selection: EditorSelection.single(match.from, match.to), scrollIntoView: true }).state);
