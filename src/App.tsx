@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { commands } from "./commands/registry";
 import { setupCommands } from "./commands/setup";
-import { onMenuCommand, onWindowFocus } from "./platform/ipc";
+import { onMenuCommand, onWindowFocus, onCloseRequested } from "./platform/ipc";
 import { syncMenus } from "./state/menuSync";
 import { EditorHost } from "./editor/EditorHost";
 import { FileErrorDialog } from "./dialogs/FileError";
@@ -11,6 +11,7 @@ import { Toolbar } from "./workspace/Toolbar";
 import { refreshClipboard } from "./state/clipboard";
 import { TabBar } from "./workspace/tabs/TabBar";
 import { installLocalShortcuts } from "./editor/keymap";
+import { UnsavedChanges } from "./dialogs/UnsavedChanges";
 
 setupCommands();
 export default function App() {
@@ -22,7 +23,8 @@ export default function App() {
     const focus = onWindowFocus(() => { void refreshClipboard(); });
     void refreshClipboard();
     const shortcuts = installLocalShortcuts();
-    return () => { unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); };
+    const close = onCloseRequested(() => { void commands.run("app.quit").catch(reportError); });
+    return () => { unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />
@@ -31,5 +33,6 @@ export default function App() {
     {hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /></section> :
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
+    <UnsavedChanges />
   </main>;
 }

@@ -14,6 +14,9 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   if (!saveAs && document.hadErrors) throw new Error("This file had decoding errors. Use Save As to a different file to keep the original bytes intact.");
   const path = saveAs || !document.path ? await chooseFilePath(true, document.name) : document.path;
   if (!path) return false;
+  if (useDocuments.getState().documents.some(item => item.id !== document.id && item.path === path)) {
+    throw new Error("That file is already open in another tab. Choose a different save location.");
+  }
   const snapshot = document.state.doc;
   await writeFile({ path, encoding: document.encoding, eol: document.eol, bom: document.bom, hadErrors: false }, snapshot.toString());
   useDocuments.getState().saved(document.id, path, snapshot);

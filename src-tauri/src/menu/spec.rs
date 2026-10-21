@@ -29,6 +29,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let new_tab = item("tab.new", "New Tab", true)?;
     let next_tab = item("tab.next", "Next Tab", false)?;
     let previous_tab = item("tab.previous", "Previous Tab", false)?;
+    #[cfg(not(target_os = "macos"))]
+    let quit = item("app.quit", "Exit", true)?;
     let save = item("file.save", "Save", false)?;
     let undo = item("edit.undo", "Undo", false)?;
     let redo = item("edit.redo", "Redo", false)?;
@@ -37,6 +39,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let paste = item("edit.paste", "Paste", false)?;
     let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).separator().item(&cut).item(&copy).item(&paste).build()?;
     let file = SubmenuBuilder::new(app, "File").item(&new).item(&new_tab).item(&open).separator().item(&save).item(&save_as).separator().item(&close).item(&next_tab).item(&previous_tab).build()?;
+    #[cfg(not(target_os = "macos"))]
+    file.append(&tauri::menu::PredefinedMenuItem::separator(app)?)?;
+    #[cfg(not(target_os = "macos"))]
+    file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
     #[cfg(target_os = "macos")]

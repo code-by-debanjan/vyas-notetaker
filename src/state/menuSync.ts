@@ -15,6 +15,7 @@ export function deriveMenuState() {
     { id: "tab.new", enabled: commands.enabled("tab.new") },
     { id: "tab.next", enabled: commands.enabled("tab.next") },
     { id: "tab.previous", enabled: commands.enabled("tab.previous") },
+    { id: "app.quit", enabled: commands.enabled("app.quit") },
     { id: "edit.undo", enabled: commands.enabled("edit.undo") },
     { id: "edit.redo", enabled: commands.enabled("edit.redo") },
     { id: "edit.cut", enabled: commands.enabled("edit.cut") },

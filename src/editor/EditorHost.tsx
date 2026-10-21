@@ -20,6 +20,8 @@ export function EditorHost() {
       const scroll = activeId === document.id ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : document.scroll;
       activeId = document.id;
       view.setState(document.state);
+      const wrap = useSettings.getState().wordWrap && !hasLongLine(view.state.doc.toString());
+      if (view.lineWrapping !== wrap) view.dispatch({ effects: wrapCompartment.reconfigure(wrap ? EditorView.lineWrapping : []) });
       view.scrollDOM.scrollTop = scroll.top;
       view.scrollDOM.scrollLeft = scroll.left;
     });

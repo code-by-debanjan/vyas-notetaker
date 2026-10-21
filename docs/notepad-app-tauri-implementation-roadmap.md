@@ -3,6 +3,11 @@
 **Companion to:** `notepad-app-tauri-technical-spec.md`
 **Purpose:** Ordered build scenarios so development proceeds incrementally; each phase ends in a testable, demoable milestone.
 
+**Implementation tracking:** Scenarios 0-7 have sequential implementation commits.
+See [implementation-progress.md](implementation-progress.md) for local evidence,
+provisional spike outcomes and uncompleted cross-platform/release QA gates.
+CI is intentionally not enabled.
+
 ---
 
 ## How to use this doc

@@ -14,7 +14,8 @@ export function FileErrorDialog() {
   }, [error]);
   if (!error) return null;
   const close = () => useUI.setState({ error: null });
-  return <dialog ref={dialog} aria-labelledby="file-error-title" onCancel={close}>
+  return <dialog ref={dialog} aria-labelledby="file-error-title" onCancel={close}
+    onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); close(); } }}>
     <h2 id="file-error-title">File operation failed</h2>
     <p><bdi>{name}</bdi></p>
     <p>{error.message}</p>

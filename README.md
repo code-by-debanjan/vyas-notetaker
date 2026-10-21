@@ -15,5 +15,17 @@ Local checks: `npm run test:security`, `npm test`, and
 `cargo test --locked --manifest-path src-tauri/Cargo.toml`.
 No GitHub Actions workflows are enabled or installed.
 
+## Current Milestone
+
+Scenarios 0-7 have implementation commits: feasibility harness, hardened shell,
+native menu/command pipeline, CodeMirror history, encoding-aware atomic saves,
+clipboard toolbar, multiple tabs and unsaved-close handling. Native printing and
+macOS verification remain open; feasibility decisions are provisional.
+Search is intentionally disabled until its roadmap scenarios.
+
+This is a development build. Save work before a forced exit: automatic draft
+recovery is not implemented until Scenario 18. File contents stay local, and
+clipboard text is not logged or persisted.
+
 See [implementation progress](docs/implementation-progress.md) for scenario
 results, dependency choices and remaining platform validation.

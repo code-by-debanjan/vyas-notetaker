@@ -120,3 +120,31 @@ Closing the final tab yields New/Open actions instead of an unlabeled blank area
 Eleven frontend tests, frontend build, Rust compile and editor diagnostics pass.
 Pointer drag, real scroll restoration and platform shortcut remaps remain manual
 QA. Unsaved-close interception follows immediately in Scenario 7.
+
+## Scenario 7 - unsaved-change handling
+
+Dirty tabs show a dot that becomes Close on hover/focus. Save/Don't Save/Cancel
+uses the S4 web-dialog fallback with OS button order, focus trapping/restoration
+and explicit Escape/native cancel handling. Close-tab, Windows native close/Exit,
+macOS Quit and exit requests all route through the same approval flow. Rust
+prevents close/exit until frontend approval; successful approval closes the window
+and exits the app. Cancellation, failed saves and save-picker cancellation leave
+documents intact. Any new edit invalidates prior discard/save approval.
+File/tab mutations are disabled during close/save so simultaneous close requests
+cannot create competing prompts. Save As refuses a destination open in another tab.
+
+Final local validation: **17 frontend tests**, **4 Rust tests**, production
+frontend build, no editor diagnostics, security-config test and `npm audit`
+(zero advisories). Browser checks confirmed Cancel preserves edits, explicit
+Escape handling dismisses, typing drives dirty/Undo states, tab switching retains
+text and registry-routed Undo acts on the selected document. DOM bounds at
+1200x800, 640x400 and 390x844 showed no document overflow and a contained modal.
+The integrated browser returned stale paints on resized screenshots and did not
+reliably dispatch physical keyboard events; screenshots are not DPI sign-off.
+Native picker/shortcut/close interactions, macOS compilation/runtime and release
+size/startup/full-memory baselines remain open QA gates, not claimed passes.
+
+GitHub API reported **zero workflows**. No CI files were created; each scenario
+is committed and pushed in order with `[skip ci]`. Work stops after Scenario 7;
+Phase B and later are not implemented. Automatic drafts/recovery are Scenario 18,
+so this development build cannot recover unsaved text after a crash/forced exit.

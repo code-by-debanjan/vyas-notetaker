@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { EditorState, type Text } from "@codemirror/state";
 import { createEditorState } from "../editor/state";
+import { useSettings } from "./settings";
 
 export type Document = {
   id: string; name: string; path: string | null; state: EditorState;
@@ -9,7 +10,7 @@ export type Document = {
 };
 let untitled = 0;
 export function makeDocument(text = ""): Document {
-  const state = createEditorState(text);
+  const state = createEditorState(text, useSettings.getState().wordWrap);
   return { id: crypto.randomUUID(), name: `Untitled-${++untitled}`, path: null,
     state, savedDoc: state.doc, isDirty: false, encoding: "utf-8", bom: false,
     eol: "LF", hadErrors: false, scroll: { top: 0, left: 0 } };

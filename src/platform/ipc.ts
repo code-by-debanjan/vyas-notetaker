@@ -55,3 +55,6 @@ export async function writeClipboard(text: string) { requireNative(); await writ
 export const onWindowFocus = (refresh: () => void) => native
   ? getCurrentWindow().onFocusChanged(event => { if (event.payload) refresh(); })
   : Promise.resolve(() => {});
+export const onCloseRequested = (request: () => void) => native
+  ? listen("app://close-requested", request) : Promise.resolve(() => {});
+export async function completeClose() { requireNative(); await invoke<void>("complete_close"); }
