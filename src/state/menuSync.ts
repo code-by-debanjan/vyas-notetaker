@@ -7,6 +7,8 @@ export function deriveMenuState() {
   return [
     { id: "file.new", enabled: commands.enabled("file.new") },
     { id: "file.save", enabled: commands.enabled("file.save") },
+    { id: "edit.undo", enabled: commands.enabled("edit.undo") },
+    { id: "edit.redo", enabled: commands.enabled("edit.redo") },
     { id: "format.wordWrap", checked: useSettings.getState().wordWrap },
   ];
 }

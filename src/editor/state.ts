@@ -1,0 +1,45 @@
+import { Compartment, EditorState } from "@codemirror/state";
+import { EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
+import { defaultKeymap, history } from "@codemirror/commands";
+import { commands, shortcuts, type CommandId } from "../commands/registry";
+import { isMac } from "../platform/ipc";
+
+export const wrapCompartment = new Compartment();
+export function editorKey(shortcut: string) {
+  return shortcut.replace(/\+/g, "-").replace("Cmd-", "Meta-")
+    .replace(/-([A-Z])$/, (_, letter: string) => `-${letter.toLowerCase()}`);
+}
+export function createEditorState(text = "", wrap = false) {
+  const bindings = Object.entries(shortcuts).flatMap(([id, definition]) => {
+    if (!("editorLocal" in definition) || !definition.editorLocal) return [];
+    const shortcut = isMac ? definition.mac : definition.win;
+    if (!shortcut) return [];
+    return [{ key: editorKey(shortcut), run: () => {
+      if (!commands.enabled(id as CommandId)) return false;
+      void commands.run(id);
+      return true;
+    } }];
+  });
+  return EditorState.create({ doc: text, extensions: [
+    history(), EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
+    highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
+    keymap.of([...bindings, ...defaultKeymap]),
+    wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
+    EditorView.theme({
+      "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "14px" },
+      ".cm-content": { fontFamily: "var(--editor-font)", padding: "12px", caretColor: "var(--text)", lineHeight: "1.5" },
+      ".cm-scroller": { overflow: "auto", fontFamily: "var(--editor-font)" },
+      "&.cm-focused": { outline: "none" },
+      "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "var(--selection)" },
+    }),
+    EditorView.contentAttributes.of({ "aria-label": "Document editor", spellcheck: "false" }),
+  ] });
+}
+export function hasLongLine(text: string) {
+  let length = 0;
+  for (const character of text) {
+    length = character === "\n" ? 0 : length + 1;
+    if (length > 20_000) return true;
+  }
+  return false;
+}

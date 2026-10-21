@@ -1,5 +1,7 @@
 {
   "file.new": { "label": "New", "win": "Ctrl+N", "mac": "Cmd+N", "secondary": [] },
+  "edit.undo": { "label": "Undo", "win": "Ctrl+Z", "mac": "Cmd+Z", "secondary": [], "editorLocal": true },
+  "edit.redo": { "label": "Redo", "win": "Ctrl+Y", "mac": "Cmd+Shift+Z", "secondary": [], "editorLocal": true },
   "file.save": { "label": "Save", "win": "Ctrl+S", "mac": "Cmd+S", "secondary": [] },
   "format.wordWrap": { "label": "Word Wrap", "win": null, "mac": null, "secondary": [] },
   "app.quit": { "label": "Quit", "win": "Alt+F4", "mac": "Cmd+Q", "secondary": [] },

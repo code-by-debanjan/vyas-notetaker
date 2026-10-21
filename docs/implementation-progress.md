@@ -57,3 +57,15 @@ local dev dependency, with no workflow. `npm audit` reports zero vulnerabilities
 On this Windows host use canonical `C:` casing for npm paths; lower-case `c:`
 produced a Vitest worker/module identity mismatch before test collection.
 Native physical accelerator checks on both OSes remain a manual QA gate.
+
+## Scenario 3 - single-document editor
+
+One CodeMirror EditorView displays an immutable document EditorState with history,
+selection, encoding/EOL metadata and a saved-text handle for exact dirty tracking.
+Undo/Redo command and native menu availability use CodeMirror history depths.
+Editing keys are generated from shared definitions; native items display labels
+without registering competing editing accelerators. Bidi/zero-width control
+characters are highlighted; wrapping is guarded for existing very long lines.
+Four focused tests, frontend build and native compile check pass. Browser preview
+renders the editor. Integrated-browser synthetic typing/fill did not reliably
+exercise history, so physical keyboard/WebView testing remains required.

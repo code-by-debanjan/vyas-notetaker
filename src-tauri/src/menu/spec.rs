@@ -10,14 +10,22 @@ fn shortcut(id: &str) -> Option<String> {
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let mut entries = HashMap::new();
     let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
-        let mut builder = MenuItemBuilder::with_id(id, label).enabled(enabled);
-        if let Some(key) = shortcut(id) { builder = builder.accelerator(key); }
+        let text = if id.starts_with("edit.") {
+            shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string())
+        } else { label.to_string() };
+        let mut builder = MenuItemBuilder::with_id(id, text).enabled(enabled);
+        if let Some(key) = shortcut(id) {
+            if !id.starts_with("edit.") { builder = builder.accelerator(key); }
+        }
         let result = builder.build(app)?;
         entries.insert(id.to_string(), Entry::Item(result.clone()));
         Ok(result)
     };
     let new = item("file.new", "New", true)?;
     let save = item("file.save", "Save", false)?;
+    let undo = item("edit.undo", "Undo", false)?;
+    let redo = item("edit.redo", "Redo", false)?;
+    let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).build()?;
     let file = SubmenuBuilder::new(app, "File").item(&new).item(&save).build()?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
@@ -36,10 +44,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let window = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)
             .item(&PredefinedMenuItem::maximize(app, None)?).build()?;
-        MenuBuilder::new(app).item(&application).item(&file).item(&format).item(&window).build()?
+        MenuBuilder::new(app).item(&application).item(&file).item(&edit).item(&format).item(&window).build()?
     };
     #[cfg(not(target_os = "macos"))]
-    let menu = MenuBuilder::new(app).item(&file).item(&format).build()?;
+    let menu = MenuBuilder::new(app).item(&file).item(&edit).item(&format).build()?;
     entries.insert("format.wordWrap".into(), Entry::Check(wrap));
     app.manage(Registry(entries));
     app.set_menu(menu)?;

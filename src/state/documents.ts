@@ -1,8 +1,29 @@
 import { create } from "zustand";
+import { EditorState, type Text } from "@codemirror/state";
+import { createEditorState } from "../editor/state";
 
-export const useDocuments = create<{ text: string; isDirty: boolean; update: (text: string) => void; reset: () => void; markSaved: () => void }>(set => ({
-  text: "", isDirty: false,
-  update: text => set({ text, isDirty: true }),
-  reset: () => set({ text: "", isDirty: false }),
-  markSaved: () => set({ isDirty: false }),
+export type Document = {
+  id: string; name: string; path: string | null; state: EditorState;
+  savedDoc: Text; isDirty: boolean; encoding: string; bom: boolean;
+  eol: "LF" | "CRLF" | "CR"; hadErrors: boolean; scroll: { top: number; left: number };
+};
+let untitled = 0;
+export function makeDocument(text = ""): Document {
+  const state = createEditorState(text);
+  return { id: crypto.randomUUID(), name: `Untitled-${++untitled}`, path: null,
+    state, savedDoc: state.doc, isDirty: false, encoding: "utf-8", bom: false,
+    eol: "LF", hadErrors: false, scroll: { top: 0, left: 0 } };
+}
+type Documents = {
+  document: Document;
+  updateState: (state: EditorState) => void;
+  reset: () => void;
+  markSaved: () => void;
+};
+export const useDocuments = create<Documents>(set => ({
+  document: makeDocument(),
+  updateState: state => set(store => ({ document: { ...store.document, state,
+    isDirty: !state.doc.eq(store.document.savedDoc) } })),
+  reset: () => set({ document: makeDocument() }),
+  markSaved: () => set(store => ({ document: { ...store.document, savedDoc: store.document.state.doc, isDirty: false } })),
 }));

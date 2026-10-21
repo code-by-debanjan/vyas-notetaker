@@ -3,13 +3,10 @@ import { commands } from "./commands/registry";
 import { setupCommands } from "./commands/setup";
 import { onMenuCommand } from "./platform/ipc";
 import { syncMenus } from "./state/menuSync";
-import { useDocuments } from "./state/documents";
-import { useSettings } from "./state/settings";
+import { EditorHost } from "./editor/EditorHost";
 
 setupCommands();
 export default function App() {
-  const text = useDocuments(state => state.text);
-  const wordWrap = useSettings(state => state.wordWrap);
   const [error, setError] = useState("");
   useEffect(() => {
     const report = (reason: unknown) => setError(String(reason));
@@ -19,8 +16,6 @@ export default function App() {
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     {error && <p role="alert">{error}</p>}
-    <textarea aria-label="Document" value={text} wrap={wordWrap ? "soft" : "off"}
-      style={{ width: "100%", height: "100%", border: 0, background: "var(--bg)", color: "var(--text)" }}
-      onChange={event => useDocuments.getState().update(event.target.value)} />
+    <EditorHost />
   </main>;
 }
