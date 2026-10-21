@@ -1,0 +1,30 @@
+# Implementation progress
+
+CI is intentionally not configured. Scenario commits use `[skip ci]`.
+Windows is the development host; macOS execution is a remaining release gate.
+The supplied visual mockups are unavailable; Design.md tokens are provisional.
+
+## Scenario 0 - feasibility
+
+The executable harness is in `spikes/feasibility`. Run `npm ci` and
+`npm run tauri dev` there. Browser-only probes use `npm run dev`.
+`npm run build` and `cargo check` passed on Windows.
+
+| Spike | Evidence and decision | Remaining verification |
+| --- | --- | --- |
+| S1 | Native test menu + event counter compiles. Choose label-only accelerators for editor-local editing commands; CodeMirror/browser owns editing keys, menu clicks dispatch command IDs. This avoids dual registration by construction. | Physical shortcuts with WebView focus on Windows and macOS; event counter must increment once. |
+| S2 | Print probe uses `window.print()` with print CSS. API availability is not proof of correct spool output. | System print dialog/output on Windows and macOS; printing is Scenario 10, not Phase A. |
+| S3 | Keep a native decorated window and native menu. Recommend accepting an OS-colored/light Windows menu if it does not darken. No web-menu substitute. | Visual Win10/Win11 dark-menu check. |
+| S4 | Reviewed current dialog plugin docs: boolean convenience APIs are insufficient to establish a portable custom three-result prompt. Use the documented web-modal fallback with distinct Save/Discard/Cancel results. | Native plugin custom-result experiment remains open; web prompt will be tested in Scenario 7. |
+| S5 | WebView has no portable silent-print API. Recommend Print Now opens the print dialog; do not invoke shell print verbs. | Owner acceptance of Q7 and printer QA in Scenario 10. |
+| S6 | Browser CodeMirror 5 MiB single-line probe: wrap off 7.8 ms, wrap on 1066.2 ms to next animation frame (one local sample, not a benchmark). Disable wrapping when a line exceeds 20,000 characters. | Repeat in WebView2 and WKWebView, including typing latency. |
+
+Recommended Q7: print dialog fallback. Q28: native Windows title bar.
+Q29: accept OS menu colors. These recommendations are provisional, not
+stakeholder approvals. Scenario 0 is locally build-verified, **not cross-platform
+signed off**. Subsequent Phase A work uses these conservative fallbacks.
+
+Dependencies: CodeMirror (MIT) supplies proven editor/history/virtualization;
+Tauri and its official plugins (MIT/Apache-2.0) supply the native host.
+Scaffolding uses the current React 19/TypeScript/Vite template rather than
+downgrading to the spec's illustrative React 18 version.
