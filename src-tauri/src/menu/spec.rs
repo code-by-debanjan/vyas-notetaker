@@ -1,0 +1,47 @@
+use super::{Entry, Registry};
+use std::collections::HashMap;
+use tauri::{menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder}, AppHandle, Manager};
+
+fn shortcut(id: &str) -> Option<String> {
+    let source: serde_json::Value = serde_json::from_str(include_str!("../../../shared/shortcuts.json")).expect("valid shortcut definitions");
+    let platform = if cfg!(target_os = "macos") { "mac" } else { "win" };
+    source[id][platform].as_str().map(String::from)
+}
+pub fn install(app: &AppHandle) -> tauri::Result<()> {
+    let mut entries = HashMap::new();
+    let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
+        let mut builder = MenuItemBuilder::with_id(id, label).enabled(enabled);
+        if let Some(key) = shortcut(id) { builder = builder.accelerator(key); }
+        let result = builder.build(app)?;
+        entries.insert(id.to_string(), Entry::Item(result.clone()));
+        Ok(result)
+    };
+    let new = item("file.new", "New", true)?;
+    let save = item("file.save", "Save", false)?;
+    let file = SubmenuBuilder::new(app, "File").item(&new).item(&save).build()?;
+    let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
+    let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
+    #[cfg(target_os = "macos")]
+    let menu = {
+        use tauri::menu::PredefinedMenuItem;
+        let preferences = item("app.preferences", "Preferences...", false)?;
+        let quit = item("app.quit", "Quit Vyas Notetaker", true)?;
+        let application = SubmenuBuilder::new(app, "Vyas Notetaker")
+            .item(&PredefinedMenuItem::about(app, None, None)?)
+            .item(&preferences).separator()
+            .item(&PredefinedMenuItem::services(app, None)?).separator()
+            .item(&PredefinedMenuItem::hide(app, None)?)
+            .item(&PredefinedMenuItem::hide_others(app, None)?)
+            .item(&PredefinedMenuItem::show_all(app, None)?).separator().item(&quit).build()?;
+        let window = SubmenuBuilder::new(app, "Window")
+            .item(&PredefinedMenuItem::minimize(app, None)?)
+            .item(&PredefinedMenuItem::maximize(app, None)?).build()?;
+        MenuBuilder::new(app).item(&application).item(&file).item(&format).item(&window).build()?
+    };
+    #[cfg(not(target_os = "macos"))]
+    let menu = MenuBuilder::new(app).item(&file).item(&format).build()?;
+    entries.insert("format.wordWrap".into(), Entry::Check(wrap));
+    app.manage(Registry(entries));
+    app.set_menu(menu)?;
+    Ok(())
+}

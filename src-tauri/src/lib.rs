@@ -1,4 +1,5 @@
-use tauri::Manager;
+mod menu;
+use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,6 +16,7 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
+            menu::install(app.handle())?;
             tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
                 .on_navigation(|url| {
                     (url.scheme() == "tauri" && url.host_str() == Some("localhost"))
@@ -25,6 +27,8 @@ pub fn run() {
                 .build()?;
             Ok(())
         })
+        .on_menu_event(|app, event| { let _ = app.emit("menu://command", event.id().as_ref()); })
+        .invoke_handler(tauri::generate_handler![menu::set_menu_state])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -43,3 +43,17 @@ Native installer size, full process-tree idle memory and cold-start-to-paint
 measurements remain pending; debug build timings are not release baselines.
 Window position/size persistence and macOS launch require interactive QA.
 Icons reuse the existing Vyas Flutter artwork, not the scaffold Tauri logo.
+
+## Scenario 2 - native menu infrastructure
+
+`shared/shortcuts.json` feeds native accelerators and the typed frontend
+registry. Rust keeps a validated ID-to-item registry; frontend document/settings
+subscriptions batch menu patches. File New/Save and Format Word Wrap exercise the
+pipeline, with macOS app and Window menu branches and no web-rendered menu.
+Preferences stays disabled until its scenario. Save is a stub in this milestone.
+`cargo check`, `npm run build` and two dispatch/menu-state tests pass.
+Zustand (MIT) provides the shared reactive state; Vitest 4.1.12 (MIT) is a
+local dev dependency, with no workflow. `npm audit` reports zero vulnerabilities.
+On this Windows host use canonical `C:` casing for npm paths; lower-case `c:`
+produced a Vitest worker/module identity mismatch before test collection.
+Native physical accelerator checks on both OSes remain a manual QA gate.
