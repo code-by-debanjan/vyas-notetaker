@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { commands } from "./commands/registry";
 import { setupCommands } from "./commands/setup";
 import { onMenuCommand, onWindowFocus, onCloseRequested } from "./platform/ipc";
@@ -16,15 +16,20 @@ import { TextPrompt } from "./dialogs/TextPrompt";
 import { installSettings } from "./platform/settings";
 import { installSearch } from "./search/controller";
 import { FindBar } from "./search/FindBar";
-import { FindReplaceDialog } from "./search/FindReplaceDialog";
 import { useCompare } from "./state/compare";
-import { ComparePicker } from "./compare/ComparePicker";
-import { CompareView } from "./compare/CompareView";
 import { installRecovery } from "./platform/recovery";
 import { installFileInputs } from "./platform/inputs";
-import { PreferencesDialog } from "./preferences/PreferencesDialog";
-import { About } from "./dialogs/About";
 import { StatusBar } from "./workspace/StatusBar";
+import { useSearch } from "./state/search";
+import { useSettings } from "./state/settings";
+import { wrapCompartment } from "./editor/state";
+import { EditorView } from "@codemirror/view";
+
+const CompareView = lazy(() => import("./compare/CompareView").then(module => ({ default: module.CompareView })));
+const ComparePicker = lazy(() => import("./compare/ComparePicker").then(module => ({ default: module.ComparePicker })));
+const PreferencesDialog = lazy(() => import("./preferences/PreferencesDialog").then(module => ({ default: module.PreferencesDialog })));
+const About = lazy(() => import("./dialogs/About").then(module => ({ default: module.About })));
+const FindReplaceDialog = lazy(() => import("./search/FindReplaceDialog").then(module => ({ default: module.FindReplaceDialog })));
 
 setupCommands();
 export default function App() {
@@ -33,6 +38,12 @@ export default function App() {
   const missing = useDocuments(state => state.document?.missing);
   const pending = useDocuments(state => state.document?.pending);
   const restoring = useUI(state => state.restoring);
+  const preferences = useUI(state => state.preferences);
+  const about = useUI(state => state.about);
+  const picker = useCompare(state => state.picker);
+  const searchPanel = useSearch(state => state.panel);
+  const wrap = useSettings(state => state.wordWrap);
+  const wrapLimited = useDocuments(state => !!state.document && wrap && wrapCompartment.get(state.document.state) !== EditorView.lineWrapping);
   const comparing = useCompare(state => state.active);
   useEffect(() => {
     const settings = installSettings();
@@ -51,18 +62,21 @@ export default function App() {
     <Toolbar />
     {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
+    {wrapLimited && <p className="banner" role="status">Wrapping is disabled for very long lines.</p>}
     {missing && <div className="banner" role="alert">File not found. It may have been moved or deleted.
       <button onClick={() => { void commands.run("file.close").catch(reportError); }}>Close tab</button>
       <button onClick={() => { void commands.run("file.locate").catch(reportError); }}>Locate...</button></div>}
-    {comparing ? <CompareView /> : pending || restoring ? <div className="empty-workspace" role="status">Loading document...</div> : hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
+    {comparing ? <Suspense fallback={<div role="status">Loading comparison...</div>}><CompareView /></Suspense> : pending || restoring ? <div className="empty-workspace" role="status">Loading document...</div> : hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
     <UnsavedChanges />
     <TextPrompt />
-    <FindReplaceDialog />
-    <ComparePicker />
-    <PreferencesDialog />
-    <About />
+    <Suspense fallback={null}>
+      {searchPanel && <FindReplaceDialog />}
+      {picker && <ComparePicker />}
+      {preferences && <PreferencesDialog />}
+      {about && <About />}
+    </Suspense>
     <StatusBar />
   </main>;
 }

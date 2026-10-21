@@ -1,5 +1,5 @@
 import { commands } from "../commands/registry";
-import { setMenuState } from "../platform/ipc";
+import { setMenuState, type MenuPatch } from "../platform/ipc";
 import { useDocuments } from "./documents";
 import { useSettings } from "./settings";
 import { useUI } from "./ui";
@@ -8,13 +8,13 @@ import { encodings } from "../commands/handlers/encoding";
 import { useSearch } from "./search";
 import { useCompare } from "./compare";
 
-export function deriveMenuState() {
+export function deriveMenuState(): MenuPatch[] {
   return [
     ...(["file.loadSession", "file.saveSession"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["search.incremental", "search.next", "search.previous", "search.find", "search.replace", "search.selectNext", "search.selectPrevious", "search.volatileNext", "search.volatilePrevious"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
-    ...encodings.flatMap(option => ["set", "convert"].map(mode => ({
-      id: `encoding.${mode}.${option.id}`, enabled: !useUI.getState().busy && !!useDocuments.getState().document,
+    ...encodings.flatMap(option => (["set", "convert"] as const).map(mode => ({
+      id: `encoding.${mode}.${option.id}`, enabled: commands.enabled(`encoding.${mode}.${option.id}`),
       ...(mode === "set" ? { checked: option.id !== "ansi" && option.encoding === useDocuments.getState().document?.encoding && option.bom === useDocuments.getState().document?.bom } : {}),
     }))),
     ...(["file.reveal", "file.openDefault", "file.reload", "file.saveCopy", "file.saveAll", "file.rename", "file.trash", "file.close.all", "file.close.others", "file.close.left", "file.close.right", "file.close.unmodified", "file.print", "file.printNow"] as const)
@@ -38,18 +38,34 @@ export function deriveMenuState() {
 }
 export function syncMenus(onError: (error: unknown) => void) {
   let disposed = false;
-  let pending = false;
+  let scheduled = false;
+  let running = false;
+  let dirty = false;
+  const sent = new Map<string, { enabled?: boolean; checked?: boolean }>();
   function schedule() {
-    if (pending) return;
-    pending = true;
-    queueMicrotask(() => {
-      pending = false;
-      if (!disposed) void setMenuState(deriveMenuState()).catch(onError);
+    dirty = true;
+    if (scheduled || running || disposed) return;
+    scheduled = true;
+    queueMicrotask(async () => {
+      scheduled = false; running = true;
+      try {
+        while (dirty && !disposed) {
+          dirty = false;
+          const patch = deriveMenuState().filter(item => {
+            const previous = sent.get(item.id);
+            return !previous || previous.enabled !== item.enabled || previous.checked !== ("checked" in item ? item.checked : undefined);
+          });
+          if (!patch.length) continue;
+          await setMenuState(patch);
+          for (const item of patch) sent.set(item.id, item);
+        }
+      } catch (error) { sent.clear(); onError(error); }
+      finally { running = false; }
     });
   }
   const unsubscribeDoc = useDocuments.subscribe(schedule);
   const unsubscribeSettings = useSettings.subscribe(schedule);
-  const unsubscribeUI = useUI.subscribe(schedule);
+  const unsubscribeUI = useUI.subscribe((state, previous) => { if (state.busy !== previous.busy) schedule(); });
   const unsubscribeClipboard = useClipboard.subscribe(schedule);
   const unsubscribeSearch = useSearch.subscribe(schedule);
   const unsubscribeCompare = useCompare.subscribe(schedule);

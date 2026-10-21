@@ -29,6 +29,18 @@ export function createEditorState(text = "", wrap = false) {
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
     keymap.of([...bindings, ...defaultKeymap]),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
+    EditorState.transactionExtender.of(transaction => {
+      if (!transaction.docChanged || wrapCompartment.get(transaction.startState) !== EditorView.lineWrapping) return null;
+      let limited = false;
+      transaction.changes.iterChangedRanges((_from, _to, start, end) => {
+        for (let position = start; position <= end;) {
+          const line = transaction.newDoc.lineAt(position);
+          if (line.to - line.from > 20_000) { limited = true; break; }
+          if (line.to === transaction.newDoc.length) break; position = line.to + 1;
+        }
+      });
+      return limited ? { effects: wrapCompartment.reconfigure([]) } : null;
+    }),
     EditorView.theme({
       "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "var(--editor-size, 14px)" },
       ".cm-content": { fontFamily: "var(--editor-font)", padding: "12px", caretColor: "var(--text)", lineHeight: "1.5" },

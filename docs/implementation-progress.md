@@ -326,3 +326,18 @@ accent text and composited selection/search/diff tints pass in both themes.
 Borders/dark muted text were corrected from the proposed palette. All 53 frontend
 tests and production build pass. Screen-reader, real DPI and full keyboard audits
 remain the manual gates in platform-qa.md, not claimed accessibility certification.
+
+## Scenario 25 - performance and large files
+
+Native menu sync now serializes changed-only patches; cursor-only updates no
+longer resend the whole registry. Compare navigation updates decorations/scroll
+without rebuilding both large editors. Optional views/dialogs load lazily. A long
+paste disables wrapping safely when it introduces a >20,000-character line.
+State-only local sample (not paint latency): 5 MiB multiline creation 86.06 ms,
+edit+status average 0.04 ms; 5 MiB single-line creation 3.24 ms, average 0.03 ms.
+The bounded native diff tests complete in ~0.4 s combined. Main JS fell from
+~592 kB to ~562 kB after lazy UI extraction; the size warning remains visible.
+56 frontend tests, production build and large-diff tests pass. Native typing/
+paint latency, release cold-start including restore, full process-tree idle
+memory and installer comparison are not yet certified; release/macOS measurement
+gaps remain explicit in platform-qa.md. State timing is not a substitute for them.
