@@ -196,3 +196,13 @@ Primary/secondary editing keys derive from shared definitions without native
 double-binding. Date/time insertion and path/name/directory copy implement the
 spec's proposed Q8 contents; path copies disable on untitled documents. Focused
 selection/clipboard tests, frontend build and native menu compile pass.
+
+## Scenario 13 - Format
+
+Word Wrap and font size are app-wide; wrapping defaults off and font size resets
+to 14 with the documented clamped step list. Ctrl/Cmd + =/-/0 uses the proposed
+bindings. Rust validates and atomically persists settings in app-config JSON;
+initial hydration avoids overwriting edits made during loading. Browser tests do
+not touch real app settings. End-of-Phase-B gate: 27 frontend tests, 7 Rust tests,
+production build and security-config test pass. Scope/default/persistence choices
+follow the spec's proposals; macOS/native shortcut QA remains open.

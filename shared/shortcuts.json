@@ -38,6 +38,9 @@
   "tab.activate": { "label": "Activate Tab", "win": null, "mac": null, "secondary": [] },
   "tab.reorder": { "label": "Reorder Tab", "win": null, "mac": null, "secondary": [] },
   "format.wordWrap": { "label": "Word Wrap", "win": null, "mac": null, "secondary": [] },
+  "format.increaseFont": { "label": "Increase Font", "win": "Ctrl+=", "mac": "Cmd+=", "secondary": [] },
+  "format.decreaseFont": { "label": "Decrease Font", "win": "Ctrl+-", "mac": "Cmd+-", "secondary": [] },
+  "format.resetFont": { "label": "Reset Font", "win": "Ctrl+0", "mac": "Cmd+0", "secondary": [] },
   "app.quit": { "label": "Quit", "win": "Alt+F4", "mac": "Cmd+Q", "secondary": [] },
   "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] }
 }

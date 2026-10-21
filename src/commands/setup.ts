@@ -19,6 +19,9 @@ export function setupCommands() {
   setupExtendedFileCommands();
   setupEncodingCommands();
   setupExtendedEditCommands();
+  commands.register("format.increaseFont", { run: () => useSettings.getState().stepFont(1) });
+  commands.register("format.decreaseFont", { run: () => useSettings.getState().stepFont(-1) });
+  commands.register("format.resetFont", { run: () => useSettings.getState().resetFont() });
   for (const id of ["file.print", "file.printNow"] as const) commands.register(id, {
     enabled: () => !!useDocuments.getState().document,
     run: () => printDocument(currentDocument().state.doc.toString(), useSettings.getState().wordWrap),

@@ -13,19 +13,21 @@ import { TabBar } from "./workspace/tabs/TabBar";
 import { installLocalShortcuts } from "./editor/keymap";
 import { UnsavedChanges } from "./dialogs/UnsavedChanges";
 import { TextPrompt } from "./dialogs/TextPrompt";
+import { installSettings } from "./platform/settings";
 
 setupCommands();
 export default function App() {
   const decodeErrors = useDocuments(state => state.document?.hadErrors);
   const hasDocument = useDocuments(state => !!state.document);
   useEffect(() => {
+    const settings = installSettings();
     const unsubscribe = syncMenus(reportError);
     const listener = onMenuCommand(id => { void commands.run(id).catch(reportError); });
     const focus = onWindowFocus(() => { void refreshClipboard(); });
     void refreshClipboard();
     const shortcuts = installLocalShortcuts();
     const close = onCloseRequested(() => { void commands.run("app.quit").catch(reportError); });
-    return () => { unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
+    return () => { settings(); unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />

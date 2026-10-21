@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { platform } from "@tauri-apps/plugin-os";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import type { Preferences } from "../state/settings";
 
 export const native = isTauri();
 export const isMac = native ? platform() === "macos" : navigator.platform.startsWith("Mac");
@@ -68,3 +69,5 @@ export async function printCurrentView() {
 export async function checkEncoding(metadata: FileMetadata, text: string) {
   requireNative(); return invoke<string>("check_encoding", encodePacket(metadata, text));
 }
+export const loadSettings = () => native ? invoke<Preferences>("load_settings") : Promise.resolve(null);
+export const saveSettings = (settings: Preferences) => native ? invoke<void>("save_settings", { settings }) : Promise.resolve();

@@ -61,6 +61,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
+    for (id, label) in [("format.increaseFont", "Increase Font"), ("format.decreaseFont", "Decrease Font"), ("format.resetFont", "Reset Font")] { format.append(&item(id, label, true)?)?; }
     let encoding_menu = SubmenuBuilder::new(app, "Encoding").build()?;
     let mut encoding_entries = Vec::new();
     let definitions: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../shared/encodings.json")).expect("valid encoding definitions");

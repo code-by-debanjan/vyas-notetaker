@@ -29,7 +29,7 @@ export function createEditorState(text = "", wrap = false) {
     keymap.of([...bindings, ...defaultKeymap]),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
     EditorView.theme({
-      "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "14px" },
+      "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "var(--editor-size, 14px)" },
       ".cm-content": { fontFamily: "var(--editor-font)", padding: "12px", caretColor: "var(--text)", lineHeight: "1.5" },
       ".cm-scroller": { overflow: "auto", fontFamily: "var(--editor-font)" },
       "&.cm-focused": { outline: "none" },
