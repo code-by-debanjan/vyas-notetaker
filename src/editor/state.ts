@@ -3,6 +3,7 @@ import { EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { commands, shortcuts, type CommandId } from "../commands/registry";
 import { isMac } from "../platform/ipc";
+import { reportError } from "../state/ui";
 
 export const wrapCompartment = new Compartment();
 export function editorKey(shortcut: string) {
@@ -15,8 +16,8 @@ export function createEditorState(text = "", wrap = false) {
     const shortcut = isMac ? definition.mac : definition.win;
     if (!shortcut) return [];
     return [{ key: editorKey(shortcut), run: () => {
-      if (!commands.enabled(id as CommandId)) return false;
-      void commands.run(id);
+      if (!commands.enabled(id as CommandId)) return true;
+      void commands.run(id).catch(reportError);
       return true;
     } }];
   });

@@ -27,7 +27,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let save = item("file.save", "Save", false)?;
     let undo = item("edit.undo", "Undo", false)?;
     let redo = item("edit.redo", "Redo", false)?;
-    let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).build()?;
+    let cut = item("edit.cut", "Cut", false)?;
+    let copy = item("edit.copy", "Copy", false)?;
+    let paste = item("edit.paste", "Paste", false)?;
+    let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).separator().item(&cut).item(&copy).item(&paste).build()?;
     let file = SubmenuBuilder::new(app, "File").item(&new).item(&open).separator().item(&save).item(&save_as).build()?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;

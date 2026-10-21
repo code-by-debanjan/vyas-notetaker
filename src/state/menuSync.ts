@@ -3,6 +3,7 @@ import { setMenuState } from "../platform/ipc";
 import { useDocuments } from "./documents";
 import { useSettings } from "./settings";
 import { useUI } from "./ui";
+import { useClipboard } from "./clipboard";
 
 export function deriveMenuState() {
   return [
@@ -12,6 +13,9 @@ export function deriveMenuState() {
     { id: "file.saveAs", enabled: commands.enabled("file.saveAs") },
     { id: "edit.undo", enabled: commands.enabled("edit.undo") },
     { id: "edit.redo", enabled: commands.enabled("edit.redo") },
+    { id: "edit.cut", enabled: commands.enabled("edit.cut") },
+    { id: "edit.copy", enabled: commands.enabled("edit.copy") },
+    { id: "edit.paste", enabled: commands.enabled("edit.paste") },
     { id: "format.wordWrap", checked: useSettings.getState().wordWrap },
   ];
 }
@@ -29,6 +33,7 @@ export function syncMenus(onError: (error: unknown) => void) {
   const unsubscribeDoc = useDocuments.subscribe(schedule);
   const unsubscribeSettings = useSettings.subscribe(schedule);
   const unsubscribeUI = useUI.subscribe(schedule);
+  const unsubscribeClipboard = useClipboard.subscribe(schedule);
   schedule();
-  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); };
+  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); };
 }

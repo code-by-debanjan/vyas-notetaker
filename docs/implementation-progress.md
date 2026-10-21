@@ -91,3 +91,18 @@ Dependencies: encoding_rs/chardetng (Apache-2.0/MIT) for proven encoding codecs
 and detection, tempfile (MIT/Apache-2.0) for safe atomic staging, dunce
 (CC0-1.0) for usable canonical Windows paths. Lockfiles capture exact resolutions.
 Vite currently warns about a ~501 kB JS chunk; optimize in Scenario 25.
+
+## Scenario 5 - clipboard toolbar
+
+One platform-aware toolbar dispatches command IDs, with labeled Windows buttons,
+macOS icon-only buttons, responsive label collapse, delayed shortcut tooltips and
+shared disabled states. Selection-derived Cut/Copy and clipboard-presence Paste
+use the same IDs as the native menu and editor keymap. Clipboard content is never
+polled, logged or retained in the store: only a presence boolean is retained;
+refresh occurs on focus and after copy/cut. Failed clipboard writes do not delete
+text; async cut/paste checks the original document/state before editing.
+Lucide React (ISC) supplies tree-shaken, consistent icons. Search stays visibly
+disabled until the search scenarios. Nine frontend tests, native compile check
+and frontend build pass. Native Windows process was observed with title Vyas
+Notetaker (~31 MB host working set, excludes WebView2 processes, not a full idle
+baseline). Physical OS clipboard/menu/keyboard parity remains a manual QA gate.

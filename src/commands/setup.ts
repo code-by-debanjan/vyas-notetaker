@@ -3,9 +3,11 @@ import { useDocuments } from "../state/documents";
 import { useSettings } from "../state/settings";
 import { undo, redo, undoDepth, redoDepth } from "@codemirror/commands";
 import { setupFileCommands } from "./handlers/file";
+import { setupClipboardCommands } from "./handlers/edit";
 
 export function setupCommands() {
   setupFileCommands();
+  setupClipboardCommands();
   commands.register("edit.undo", {
     run: () => { undo({ state: useDocuments.getState().document.state, dispatch: transaction => useDocuments.getState().updateState(transaction.state) }); },
     enabled: () => undoDepth(useDocuments.getState().document.state) > 0,

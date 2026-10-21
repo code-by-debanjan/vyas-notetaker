@@ -1,6 +1,8 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { platform } from "@tauri-apps/plugin-os";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export const native = isTauri();
 export const isMac = native ? platform() === "macos" : navigator.platform.startsWith("Mac");
@@ -48,3 +50,8 @@ export async function writeFile(metadata: FileMetadata, text: string) {
   requireNative();
   return invoke<void>("write_file", encodePacket(metadata, text));
 }
+export async function readClipboard() { requireNative(); return (await readText()) ?? ""; }
+export async function writeClipboard(text: string) { requireNative(); await writeText(text); }
+export const onWindowFocus = (refresh: () => void) => native
+  ? getCurrentWindow().onFocusChanged(event => { if (event.payload) refresh(); })
+  : Promise.resolve(() => {});
