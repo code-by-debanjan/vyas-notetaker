@@ -61,3 +61,7 @@ export async function completeClose() { requireNative(); await invoke<void>("com
 export async function fileAction(path: string, action: "rename" | "trash" | "reveal" | "openDefault", name?: string) {
   requireNative(); return invoke<string | null>("file_action", { path, action, name });
 }
+export async function printCurrentView() {
+  if (native && isMac) await invoke<void>("print_webview");
+  else window.print();
+}

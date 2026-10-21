@@ -14,6 +14,8 @@
   "file.saveCopy": { "label": "Save a Copy As...", "win": null, "mac": null, "secondary": [] },
   "file.saveAll": { "label": "Save All", "win": "Ctrl+Shift+S", "mac": "Cmd+Shift+S", "secondary": [] },
   "file.rename": { "label": "Rename...", "win": null, "mac": null, "secondary": [] },
+  "file.print": { "label": "Print...", "win": "Ctrl+P", "mac": "Cmd+P", "secondary": [] },
+  "file.printNow": { "label": "Print Now", "win": null, "mac": null, "secondary": [] },
   "file.trash": { "label": "Move to Recycle Bin", "win": null, "mac": null, "secondary": [] },
   "file.close.all": { "label": "Close All", "win": "Ctrl+Shift+W", "mac": "Cmd+Shift+W", "secondary": [] },
   "file.close.others": { "label": "Close Others", "win": null, "mac": null, "secondary": [] },

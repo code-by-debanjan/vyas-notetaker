@@ -168,3 +168,12 @@ and Save Copy; CSV/TSV is included. Filter selection never changes encoding or
 plain-text content handling. The mapping remains the spec's proposed mapping,
 not a new stakeholder approval. Filter ordering/completeness tests and native
 compile check pass; native dropdown presentation remains manual QA.
+
+## Scenario 10 - printing
+
+Print builds a textContent-only print surface from the active snapshot; print CSS
+hides chrome and honors wrapping. macOS uses the native WebView print fallback.
+Print Now intentionally opens the same dialog per the provisional S5 decision;
+no shell helpers or silent printing are exposed. Literal hostile-text/cleanup test,
+frontend build and native compile pass. Printer output, pagination and macOS
+dialog behavior remain manual QA; Q7 still needs owner acceptance.

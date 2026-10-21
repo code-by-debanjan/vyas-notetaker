@@ -7,7 +7,7 @@ import { useClipboard } from "./clipboard";
 
 export function deriveMenuState() {
   return [
-    ...(["file.reveal", "file.openDefault", "file.reload", "file.saveCopy", "file.saveAll", "file.rename", "file.trash", "file.close.all", "file.close.others", "file.close.left", "file.close.right", "file.close.unmodified"] as const)
+    ...(["file.reveal", "file.openDefault", "file.reload", "file.saveCopy", "file.saveAll", "file.rename", "file.trash", "file.close.all", "file.close.others", "file.close.left", "file.close.right", "file.close.unmodified", "file.print", "file.printNow"] as const)
       .map(id => ({ id, enabled: commands.enabled(id) })),
     { id: "file.new", enabled: commands.enabled("file.new") },
     { id: "file.save", enabled: commands.enabled("file.save") },

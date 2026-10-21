@@ -3,6 +3,11 @@ mod commands;
 mod error;
 mod close;
 use tauri::{Emitter, Manager};
+#[tauri::command]
+fn print_webview(app: tauri::AppHandle) -> Result<(), String> {
+    app.get_webview_window("main").ok_or("The document window is unavailable.")?
+        .print().map_err(|_| "The print dialog could not be opened.".into())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -41,7 +46,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, commands::files::file_action, close::complete_close])
+        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, commands::files::file_action, close::complete_close, print_webview])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {

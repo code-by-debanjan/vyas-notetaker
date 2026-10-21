@@ -7,6 +7,7 @@ import { setupClipboardCommands } from "./handlers/edit";
 import { setupTabCommands } from "./handlers/tabs";
 import { setupCloseCommands } from "./handlers/close";
 import { setupExtendedFileCommands } from "./handlers/extendedFile";
+import { printDocument } from "../platform/print";
 
 export function setupCommands() {
   setupFileCommands();
@@ -14,6 +15,10 @@ export function setupCommands() {
   setupTabCommands();
   setupCloseCommands();
   setupExtendedFileCommands();
+  for (const id of ["file.print", "file.printNow"] as const) commands.register(id, {
+    enabled: () => !!useDocuments.getState().document,
+    run: () => printDocument(currentDocument().state.doc.toString(), useSettings.getState().wordWrap),
+  });
   commands.register("edit.undo", {
     run: () => { undo({ state: currentDocument().state, dispatch: transaction => useDocuments.getState().updateState(transaction.state) }); },
     enabled: () => !!useDocuments.getState().document && undoDepth(currentDocument().state) > 0,

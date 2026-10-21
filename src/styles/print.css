@@ -1,0 +1,8 @@
+.print-document { display: none; }
+@media print {
+  html, body { height: auto !important; overflow: visible !important; background: white !important; color: black !important; }
+  body > :not(.print-document) { display: none !important; }
+  .print-document { display: block; margin: 0; font: 11pt/1.5 monospace; color: black; background: white; white-space: pre; overflow-wrap: normal; }
+  .print-document[data-wrap="true"] { white-space: pre-wrap; overflow-wrap: anywhere; }
+  @page { margin: 18mm; }
+}
