@@ -57,6 +57,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     }
     file.append(&close_multiple)?;
     #[cfg(not(target_os = "macos"))]
+    file.append(&item("app.about", "About Vyas", true)?)?;
+    #[cfg(not(target_os = "macos"))]
     file.append(&tauri::menu::PredefinedMenuItem::separator(app)?)?;
     #[cfg(not(target_os = "macos"))]
     file.append(&quit)?;
@@ -94,7 +96,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let preferences = item("app.preferences", "Preferences...", true)?;
         let quit = item("app.quit", "Quit Vyas Notetaker", true)?;
         let application = SubmenuBuilder::new(app, "Vyas Notetaker")
-            .item(&PredefinedMenuItem::about(app, None, None)?)
+            .item(&PredefinedMenuItem::about(app, Some("About Vyas Notetaker"), Some(tauri::menu::AboutMetadata {
+                name: Some(app.config().product_name.clone().unwrap_or_else(|| app.package_info().name.clone())), version: Some(app.package_info().version.to_string()),
+                copyright: app.config().bundle.copyright.clone(), icon: app.default_window_icon().cloned(), ..Default::default()
+            }))?)
             .item(&preferences).separator()
             .item(&PredefinedMenuItem::services(app, None)?).separator()
             .item(&PredefinedMenuItem::hide(app, None)?)

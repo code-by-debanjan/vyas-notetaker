@@ -285,3 +285,12 @@ family. OS primary and secondary bindings come directly from shared definitions,
 including generated encoding actions; macOS glyphs and Trash labels are adapted.
 A local test checks literal native-menu IDs have definitions. Reference/coverage
 tests, frontend build and native compile pass. No CI workflow is enabled.
+
+## Scenario 21 - About
+
+Windows File/About opens a focus-trapped icon/name/version/copyright dialog;
+version comes from the native app API (config-derived in browser preview).
+macOS uses native AboutMetadata in the app menu. Copyright is copied exactly
+from the repository license rather than invented. Escape/Close return focus.
+Phase E gate: 46 frontend tests, production build, native compile and security
+test pass; macOS About panel remains unexecuted on this Windows host.

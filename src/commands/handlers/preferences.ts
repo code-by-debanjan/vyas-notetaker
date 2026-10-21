@@ -6,6 +6,8 @@ import { ensureHydrated, flushRecovery } from "../../platform/recovery";
 import { flushSettings } from "../../platform/settings";
 import { withFileOperation } from "./file";
 export function setupPreferencesCommands() {
+  commands.register("app.about", { run: () => useUI.setState({ about: true }) });
+  commands.register("about.close", { run: () => useUI.setState({ about: false }) });
   commands.register("app.preferences", { run: () => useUI.setState({ preferences: "theme" }) });
   commands.register("preferences.shortcuts", { run: () => useUI.setState({ preferences: "shortcuts" }) });
   commands.register("preferences.close", { run: () => useUI.setState({ preferences: null }) });

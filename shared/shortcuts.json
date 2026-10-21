@@ -65,6 +65,8 @@
   "compare.next": { "label": "Next Change", "win": null, "mac": null, "secondary": [] },
   "compare.previous": { "label": "Previous Change", "win": null, "mac": null, "secondary": [] },
   "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] },
+  "app.about": { "label": "About Vyas", "win": null, "mac": null, "secondary": [] },
+  "about.close": { "label": "Close About", "win": null, "mac": null, "secondary": [] },
   "preferences.close": { "label": "Close Preferences", "win": null, "mac": null, "secondary": [] },
   "preferences.theme": { "label": "Choose Theme", "win": null, "mac": null, "secondary": [] },
   "preferences.shortcuts": { "label": "Keyboard Shortcuts...", "win": null, "mac": null, "secondary": [] },

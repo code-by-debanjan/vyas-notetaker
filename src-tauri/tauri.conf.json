@@ -32,6 +32,7 @@
     }
   },
   "bundle": {
+    "copyright": "Copyright (c) 2026 Debanjan Bhattacharyaa",
     "active": true,
     "targets": "all",
     "icon": [

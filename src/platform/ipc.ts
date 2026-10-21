@@ -3,6 +3,8 @@ import { listen } from "@tauri-apps/api/event";
 import { platform } from "@tauri-apps/plugin-os";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getName, getVersion } from "@tauri-apps/api/app";
+import appConfig from "../../src-tauri/tauri.conf.json";
 import type { Preferences } from "../state/settings";
 import type { Diff } from "../state/compare";
 
@@ -89,3 +91,7 @@ export async function readDraft(id: string) { requireNative(); return new TextDe
 export const takePendingFiles = () => native ? invoke<string[]>("take_pending_files") : Promise.resolve([]);
 export const onOpenFiles = (receive: () => void) => native ? listen("app://open-files", receive) : Promise.resolve(() => {});
 export const setWindowTheme = (theme: "light" | "dark" | null) => native ? getCurrentWindow().setTheme(theme) : Promise.resolve();
+export async function appInformation() {
+  const [name, version] = native ? await Promise.all([getName(), getVersion()]) : [appConfig.productName, appConfig.version];
+  return { name, version, copyright: appConfig.bundle.copyright };
+}

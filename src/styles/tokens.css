@@ -118,6 +118,9 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .shortcut-table thead { position: sticky; top: 0; background: var(--surface-raised); }
 .shortcut-table tbody th { font-weight: 400; }
 .shortcut-table kbd { display: inline-block; font: inherit; margin-right: 8px; white-space: nowrap; }
+.about-dialog { text-align: center; }
+.about-dialog img { display: block; margin: 0 auto 16px; }
+.about-dialog footer { justify-content: center; }
 dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var(--text); border: 1px solid var(--border); margin: 8px 0; }
 .compare-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .compare-workspace header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; background: var(--surface); }
