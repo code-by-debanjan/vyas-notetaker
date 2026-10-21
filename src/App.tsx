@@ -24,6 +24,7 @@ import { installRecovery } from "./platform/recovery";
 import { installFileInputs } from "./platform/inputs";
 import { PreferencesDialog } from "./preferences/PreferencesDialog";
 import { About } from "./dialogs/About";
+import { StatusBar } from "./workspace/StatusBar";
 
 setupCommands();
 export default function App() {
@@ -62,5 +63,6 @@ export default function App() {
     <ComparePicker />
     <PreferencesDialog />
     <About />
+    <StatusBar />
   </main>;
 }

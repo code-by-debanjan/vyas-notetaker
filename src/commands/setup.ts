@@ -30,6 +30,13 @@ export function setupCommands() {
   setupCompareCommands();
   setupSessionCommands();
   setupPreferencesCommands();
+  commands.register("app.cycleRegion", { run: () => {
+    const regions = [document.querySelector('[role="toolbar"]'), document.querySelector('[role="tablist"][aria-label="Open documents"]'), document.querySelector(".cm-content"), document.querySelector(".status-bar")].filter((region): region is HTMLElement => region instanceof HTMLElement);
+    const current = regions.findIndex(region => region.contains(document.activeElement));
+    const next = regions[(current + 1) % regions.length];
+    const target = next?.querySelector<HTMLElement>('button:not(:disabled), [role="tab"][aria-selected="true"]') ?? next;
+    target?.focus();
+  } });
   commands.register("search.incremental", { run: () => useSearch.setState({ open: true, panel: null }), enabled: () => !!useDocuments.getState().document });
   commands.register("search.close", { run: closeSearch });
   commands.register("search.query", { run: value => { if (typeof value === "string") useSearch.setState({ term: value }); } });

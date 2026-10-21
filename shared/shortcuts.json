@@ -61,6 +61,7 @@
   "format.resetFont": { "label": "Reset Font", "win": "Ctrl+0", "mac": "Cmd+0", "secondary": [] },
   "app.quit": { "label": "Quit", "win": "Alt+F4", "mac": "Cmd+Q", "secondary": [] },
   "app.closeWindow": { "label": "Close Window", "win": null, "mac": null, "secondary": [] },
+  "app.cycleRegion": { "label": "Cycle Workspace Regions", "win": "F6", "mac": "F6", "secondary": [], "frontendLocal": true },
   "tools.compare": { "label": "Compare Files...", "win": null, "mac": null, "secondary": [] },
   "compare.start": { "label": "Compare", "win": null, "mac": null, "secondary": [] },
   "compare.cancel": { "label": "Cancel Compare", "win": null, "mac": null, "secondary": [] },

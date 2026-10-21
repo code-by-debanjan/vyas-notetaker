@@ -1,7 +1,7 @@
 import { commands } from "../registry";
 import { chooseFilePath, readFile, writeFile } from "../../platform/ipc";
 import { makeDocument, useDocuments } from "../../state/documents";
-import { useUI } from "../../state/ui";
+import { announceSaved, useUI } from "../../state/ui";
 import { ensureHydrated, flushRecovery } from "../../platform/recovery";
 
 export async function withFileOperation(action: () => Promise<unknown>) {
@@ -24,6 +24,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   await writeFile({ path, encoding: document.encoding, eol: document.eol, bom: document.bom, hadErrors: false }, snapshot.toString());
   useDocuments.getState().saved(document.id, path, snapshot);
   await flushRecovery();
+  announceSaved();
   return true;
 }
 export function setupFileCommands() {

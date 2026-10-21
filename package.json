@@ -30,6 +30,8 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "colorjs.io": "0.7.1",
+    "postcss": "8.5.31",
     "typescript": "~6.0.3",
     "vite": "^8.0.16",
     "vitest": "4.1.12"

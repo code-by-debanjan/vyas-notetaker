@@ -7,15 +7,16 @@
   --surface: #f3f4f6;
   --surface-raised: #ffffff;
   --surface-hover: #e5e7eb;
-  --border: #d1d5db;
+  --surface-pressed: #d5d9df;
+  --border: #858d99;
   --text: #111827;
   --text-muted: #4b5563;
   --text-disabled: #9ca3af;
   --accent: #2563eb;
   --accent-contrast: #ffffff;
   --selection: rgba(37, 99, 235, .25);
-  --match: rgba(250, 204, 21, .35);
-  --match-active: rgba(249, 115, 22, .45);
+  --match: rgba(250, 204, 21, .45);
+  --match-active: rgba(249, 115, 22, .55);
   --diff-added: rgba(21, 128, 61, .15);
   --diff-removed: rgba(185, 28, 28, .15);
   --diff-modified: rgba(180, 83, 9, .15);
@@ -34,13 +35,19 @@
   --surface: #252526;
   --surface-raised: #2d2d30;
   --surface-hover: #37373d;
-  --border: #3f3f46;
+  --surface-pressed: #414149;
+  --border: #80808a;
   --text: #e5e7eb;
-  --text-muted: #a1a1aa;
+  --text-muted: #b4b4bd;
   --text-disabled: #6b7280;
   --accent: #60a5fa;
   --accent-contrast: #0b1220;
   --selection: rgba(96, 165, 250, .30);
+  --match: rgba(250, 204, 21, .30);
+  --match-active: rgba(249, 115, 22, .50);
+  --diff-added: rgba(74, 222, 128, .15);
+  --diff-removed: rgba(248, 113, 113, .15);
+  --diff-modified: rgba(251, 191, 36, .15);
   --danger: #f87171;
   --dirty-dot: #fbbf24;
   --shadow-dialog: 0 8px 24px rgba(0, 0, 0, .5);
@@ -49,9 +56,11 @@
   :root:not([data-theme]) {
     color-scheme: dark;
     --bg: #1e1e1e; --surface: #252526; --surface-raised: #2d2d30;
-    --surface-hover: #37373d; --border: #3f3f46; --text: #e5e7eb;
-    --text-muted: #a1a1aa; --text-disabled: #6b7280; --accent: #60a5fa;
+    --surface-hover: #37373d; --surface-pressed: #414149; --border: #80808a; --text: #e5e7eb;
+    --text-muted: #b4b4bd; --text-disabled: #6b7280; --accent: #60a5fa;
     --accent-contrast: #0b1220; --selection: rgba(96, 165, 250, .30);
+    --match: rgba(250, 204, 21, .30); --match-active: rgba(249, 115, 22, .50);
+    --diff-added: rgba(74, 222, 128, .15); --diff-removed: rgba(248, 113, 113, .15); --diff-modified: rgba(251, 191, 36, .15);
     --danger: #f87171; --dirty-dot: #fbbf24;
     --shadow-dialog: 0 8px 24px rgba(0, 0, 0, .5);
   }
@@ -80,7 +89,7 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .tool-target { position: relative; display: inline-flex; }
 .tool-target button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; min-width: 32px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; white-space: nowrap; }
 .tool-target button:not(:disabled):hover { background: var(--surface-hover); }
-.tool-target button:not(:disabled):active { background: var(--border); }
+.tool-target button:not(:disabled):active { background: var(--surface-pressed); }
 .tooltip { visibility: hidden; opacity: 0; pointer-events: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; padding: 6px 8px; width: max-content; max-width: 220px; white-space: normal; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-dialog); }
 .tool-target:hover .tooltip, .tool-target:focus-within .tooltip { visibility: visible; opacity: 1; transition: opacity 100ms ease-out 500ms; }
 .tool-group:last-child .tooltip { right: 0; left: auto; }
@@ -124,6 +133,10 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .about-dialog { text-align: center; }
 .about-dialog img { display: block; margin: 0 auto 16px; }
 .about-dialog footer { justify-content: center; }
+.status-bar { display: flex; align-items: center; gap: 12px; flex: 0 0 24px; min-width: 0; overflow-x: auto; padding: 0 12px; border-top: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 12px; }
+.status-bar > span { flex-shrink: 0; white-space: nowrap; }
+.status-bar > span + span:not(.save-notice) { padding-left: 12px; border-left: 1px solid var(--border); }
+.status-bar .save-notice { margin-left: auto; }
 dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var(--text); border: 1px solid var(--border); margin: 8px 0; }
 .compare-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .compare-workspace header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; background: var(--surface); }

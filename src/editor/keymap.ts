@@ -12,6 +12,7 @@ function matches(event: KeyboardEvent, shortcut: string) {
 export function installLocalShortcuts() {
   const listener = (event: KeyboardEvent) => {
     if (event.isComposing || event.defaultPrevented) return;
+    if (document.querySelector("dialog[open]")) return;
     for (const [id, definition] of Object.entries(shortcuts)) {
       if (!("frontendLocal" in definition) || !definition.frontendLocal) continue;
       const keys = [isMac ? definition.mac : definition.win, ...definition.secondary];

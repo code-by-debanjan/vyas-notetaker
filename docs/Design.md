@@ -76,9 +76,10 @@ All tokens are CSS custom properties on `:root`; the dark set is applied by `[da
 | `--surface` | `#F3F4F6` | `#252526` | Toolbar, tab strip, status bar |
 | `--surface-raised` | `#FFFFFF` | `#2D2D30` | Dialogs, find bar, active tab |
 | `--surface-hover` | `#E5E7EB` | `#37373D` | Button/tab hover |
-| `--border` | `#D1D5DB` | `#3F3F46` | Dividers, input borders |
+| `--surface-pressed` | `#D5D9DF` | `#414149` | Pressed controls |
+| `--border` | `#858D99` | `#80808A` | Dividers, input borders |
 | `--text` | `#111827` | `#E5E7EB` | Primary text |
-| `--text-muted` | `#4B5563` | `#A1A1AA` | Secondary text, status bar, disabled-but-readable |
+| `--text-muted` | `#4B5563` | `#B4B4BD` | Secondary text, status bar, disabled-but-readable |
 | `--text-disabled` | `#9CA3AF` | `#6B7280` | Disabled controls (exempt from contrast rules, but must remain legible) |
 | `--accent` | `#2563EB` | `#60A5FA` | Focus ring, primary button, active-tab indicator |
 | `--accent-contrast` | `#FFFFFF` | `#0B1220` | Text on accent fills |
@@ -94,6 +95,11 @@ All tokens are CSS custom properties on `:root`; the dark set is applied by `[da
 | `--diff-modified` | `rgba(180,83,9,.15)` | `rgba(251,191,36,.15)` | Compare: modified lines |
 
 **Contrast targets:** body and UI text ≥ 4.5:1 against its background; large text and meaningful UI boundaries ≥ 3:1. Verify every token pair with a contrast checker in Scenario 24 — the values above are proposals. **Color is never the only signal:** diff tints are paired with a gutter marker (`+`, `−`, `~`), and the dirty state uses a shape (dot), not just color.
+
+Scenario 24 updated borders, pressed fills and dark muted text after measured
+WCAG 2.1 tests. The local test parses actual CSS tokens and checks primary/muted
+text, focus/boundary colors, accent/error text and composited selection/search/diff
+tints in both explicit themes. Screen-reader and native DPI reviews remain manual.
 
 ### 4.2 Typography
 

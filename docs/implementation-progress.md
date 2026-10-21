@@ -314,3 +314,15 @@ Native title defaults, app-menu placement and conflict-remapped shortcuts remain
 intact. Platform/close tests, frontend build and Windows native compile pass.
 macOS compilation, Dock behavior, Retina and visual matching remain unexecuted
 acceptance gates in platform-qa.md; this is implementation, not macOS sign-off.
+
+## Scenario 24 - status and accessibility
+
+The 24px read-only status bar derives Ln/UTF-16 Col, encoding/BOM, EOL, type and
+zoom from document/settings state. Cursor updates are frame-throttled; Saved uses
+a separate polite announcement. F6 cycles workspace regions and modal dialogs
+block local workspace shortcuts. Token-based contrast checks parse actual CSS via
+PostCSS and Color.js (MIT dev-only): primary/muted text, focus/boundaries, errors,
+accent text and composited selection/search/diff tints pass in both themes.
+Borders/dark muted text were corrected from the proposed palette. All 53 frontend
+tests and production build pass. Screen-reader, real DPI and full keyboard audits
+remain the manual gates in platform-qa.md, not claimed accessibility certification.
