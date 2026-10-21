@@ -59,9 +59,9 @@ export async function writeClipboard(text: string) { requireNative(); await writ
 export const onWindowFocus = (refresh: () => void) => native
   ? getCurrentWindow().onFocusChanged(event => { if (event.payload) refresh(); })
   : Promise.resolve(() => {});
-export const onCloseRequested = (request: () => void) => native
-  ? listen("app://close-requested", request) : Promise.resolve(() => {});
-export async function completeClose() { requireNative(); await invoke<void>("complete_close"); }
+export const onCloseRequested = (request: (kind: "window" | "quit") => void) => native
+  ? listen<"window" | "quit">("app://close-requested", event => request(event.payload)) : Promise.resolve(() => {});
+export async function completeClose(quit = true) { requireNative(); await invoke<void>("complete_close", { quit }); }
 export async function fileAction(path: string, action: "rename" | "trash" | "reveal" | "openDefault", name?: string) {
   requireNative(); return invoke<string | null>("file_action", { path, action, name });
 }

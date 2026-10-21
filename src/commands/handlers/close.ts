@@ -2,7 +2,7 @@ import type { Text } from "@codemirror/state";
 import { useDocuments } from "../../state/documents";
 import { requestUnsaved, type Decision } from "../../state/confirmation";
 import { saveDocument, withFileOperation } from "./file";
-import { completeClose } from "../../platform/ipc";
+import { completeClose, isMac } from "../../platform/ipc";
 import { commands } from "../registry";
 import { useUI } from "../../state/ui";
 import { ensureHydrated, flushRecovery } from "../../platform/recovery";
@@ -36,14 +36,17 @@ export function setupCloseCommands() {
     const id = typeof argument === "string" ? argument : useDocuments.getState().activeId;
     return id ? closeTab(id) : Promise.resolve(false);
   }, enabled: () => !useUI.getState().busy && !!useDocuments.getState().document });
-  commands.register("app.quit", { run: () => withFileOperation(async () => {
+  const closeApplication = (quit: boolean) => withFileOperation(async () => {
     const ids = useDocuments.getState().documents.map(document => document.id);
     if (!(await approveClose(ids))) return false;
+    if (isMac && !quit) { useDocuments.getState().openMany([], true); useDocuments.getState().add(); }
     await flushRecovery(new Set(useDocuments.getState().documents.filter(document => document.isDirty).map(document => document.id)));
     await flushSettings();
-    await completeClose();
+    await completeClose(quit);
     return true;
-  }), enabled: () => !useUI.getState().busy });
+  });
+  commands.register("app.quit", { run: () => closeApplication(true), enabled: () => !useUI.getState().busy });
+  commands.register("app.closeWindow", { run: () => closeApplication(false), enabled: () => !useUI.getState().busy });
 }
 export async function approveBatch(ids: string[]) {
   for (const id of ids) if (useDocuments.getState().documents.find(document => document.id === id)?.pending) await ensureHydrated(id);

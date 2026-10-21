@@ -303,3 +303,14 @@ extensions with escaped bidi/control characters. A fresh production preview
 passed DOM bounds at 1200/800/640px, label collapse and a real worker search.
 Platform tests and frontend build pass. The manual DPI/Snap/visual acceptance
 gates are in platform-qa.md; unavailable mockups prevent pixel-match sign-off.
+
+## Scenario 23 - macOS polish
+
+Compact 32px icon controls and a wide-window search field complement pill tabs.
+Native close is distinguished from Quit: after approval, macOS closes documents
+and hides the window so Dock reopen shows a fresh workspace; Cmd+Q still exits
+through unsaved approval. Reopen/second-instance paths show and focus the window.
+Native title defaults, app-menu placement and conflict-remapped shortcuts remain
+intact. Platform/close tests, frontend build and Windows native compile pass.
+macOS compilation, Dock behavior, Retina and visual matching remain unexecuted
+acceptance gates in platform-qa.md; this is implementation, not macOS sign-off.

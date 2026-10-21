@@ -60,6 +60,7 @@
   "format.decreaseFont": { "label": "Decrease Font", "win": "Ctrl+-", "mac": "Cmd+-", "secondary": [] },
   "format.resetFont": { "label": "Reset Font", "win": "Ctrl+0", "mac": "Cmd+0", "secondary": [] },
   "app.quit": { "label": "Quit", "win": "Alt+F4", "mac": "Cmd+Q", "secondary": [] },
+  "app.closeWindow": { "label": "Close Window", "win": null, "mac": null, "secondary": [] },
   "tools.compare": { "label": "Compare Files...", "win": null, "mac": null, "secondary": [] },
   "compare.start": { "label": "Compare", "win": null, "mac": null, "secondary": [] },
   "compare.cancel": { "label": "Cancel Compare", "win": null, "mac": null, "secondary": [] },

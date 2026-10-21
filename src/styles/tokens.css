@@ -85,6 +85,8 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .tool-target:hover .tooltip, .tool-target:focus-within .tooltip { visibility: visible; opacity: 1; transition: opacity 100ms ease-out 500ms; }
 .tool-group:last-child .tooltip { right: 0; left: auto; }
 .mac .tool-label { display: none; }
+.mac .tool-target button { width: 32px; height: 32px; padding: 0; }
+.mac-search { margin-left: auto; width: 160px; min-width: 80px; height: 28px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
 .editor-panel { position: relative; flex: 1; min-height: 0; display: flex; }
 .find-bar { position: absolute; top: 8px; right: 12px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 6px; max-width: calc(100% - 24px); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog); }
 .find-bar input { min-width: 60px; width: 170px; height: 28px; padding: 4px; background: var(--bg); border: 1px solid var(--border); }
@@ -157,7 +159,7 @@ dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var
 .mac .tab-close { width: 28px; height: 28px; }
 .empty-workspace { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; }
 .empty-workspace button { border: 0; background: none; color: var(--accent); padding: 8px; }
-@media (max-width: 719px) { .tool-label { display: none; } .toolbar { gap: 4px; } .tool-target button { padding: 0 4px; } }
+@media (max-width: 719px) { .tool-label, .mac-search { display: none; } .toolbar { gap: 4px; } .tool-target button { height: 32px; padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

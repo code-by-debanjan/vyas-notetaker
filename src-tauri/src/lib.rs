@@ -20,6 +20,7 @@ pub fn run() {
             commands::inputs::queue(app, arguments.into_iter().skip(1).collect(), &cwd);
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
+                let _ = window.show();
                 let _ = window.set_focus();
             }
         }))
@@ -46,7 +47,7 @@ pub fn run() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.state::<close::CloseState>().requires_confirmation() {
                     api.prevent_close();
-                    let _ = window.emit("app://close-requested", ());
+                    let _ = window.emit("app://close-requested", "window");
                 }
             }
         })
@@ -55,13 +56,17 @@ pub fn run() {
         .expect("error while building tauri application")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = event {
+                if let Some(window) = app.get_webview_window("main") { let _ = window.show(); let _ = window.set_focus(); }
+            }
+            #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { ref urls } = event {
                 commands::inputs::queue(app, urls.iter().filter_map(|url| url.to_file_path().ok().map(|path| path.to_string_lossy().into_owned())).collect(), "/");
             }
             if let tauri::RunEvent::ExitRequested { api, .. } = event {
                 if app.state::<close::CloseState>().requires_confirmation() {
                     api.prevent_exit();
-                    let _ = app.emit("app://close-requested", ());
+                    let _ = app.emit("app://close-requested", "quit");
                 }
             }
         });

@@ -43,7 +43,7 @@ export default function App() {
     const focus = onWindowFocus(() => { void refreshClipboard(); });
     void refreshClipboard();
     const shortcuts = installLocalShortcuts();
-    const close = onCloseRequested(() => { void commands.run("app.quit").catch(reportError); });
+    const close = onCloseRequested(kind => { void commands.run(kind === "window" ? "app.closeWindow" : "app.quit").catch(reportError); });
     return () => { fileInputs(); recovery(); search(); settings(); unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">

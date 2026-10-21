@@ -5,6 +5,7 @@ import { useDocuments } from "../state/documents";
 import { useClipboard } from "../state/clipboard";
 import { useUI, reportError } from "../state/ui";
 import { useCompare } from "../state/compare";
+import { useSearch } from "../state/search";
 
 function ToolbarButton({ id, icon: Icon }: { id: CommandId; icon: LucideIcon }) {
   const definition = shortcuts[id];
@@ -25,6 +26,7 @@ export function Toolbar() {
   useClipboard(state => state.hasText);
   useUI(state => state.busy);
   useCompare(state => state.active);
+  const term = useSearch(state => state.term);
   const groups: [CommandId, LucideIcon][][] = [
     [["file.new", FilePlus2], ["file.open", FolderOpen], ["file.save", Save]],
     [["edit.cut", Scissors], ["edit.copy", Copy], ["edit.paste", ClipboardPaste]],
@@ -34,5 +36,9 @@ export function Toolbar() {
     {groups.map((group, index) => <div className="tool-group" key={index}>
       {group.map(([id, icon]) => <ToolbarButton key={id} id={id} icon={icon} />)}
     </div>)}
+    {isMac && <input className="mac-search" type="search" aria-label="Search document" placeholder="Search" value={term}
+      title={`Find (${shortcuts["search.find"].mac})`} disabled={!commands.enabled("search.find")}
+      onChange={event => { void commands.run("search.query", event.target.value); }}
+      onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void commands.run("search.find"); } }} />}
   </div>;
 }

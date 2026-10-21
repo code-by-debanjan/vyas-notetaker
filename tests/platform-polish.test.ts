@@ -4,6 +4,7 @@ import { middleName, safeName } from "../src/workspace/tabs/TabBar";
 import { commands } from "../src/commands/registry";
 import { setupCommands } from "../src/commands/setup";
 import { currentDocument, useDocuments } from "../src/state/documents";
+import { shortcutRows } from "../src/preferences/shortcuts";
 test("Windows keeps native decorations, minimum size and safe long-name extensions", () => {
   expect(config.app.windows[0].decorations).toBe(true);
   expect(config.app.windows[0].minWidth).toBe(640); expect(config.app.windows[0].minHeight).toBe(400);
@@ -16,4 +17,12 @@ test("tab-local reorder commands preserve the active document", async () => {
   await commands.run("tab.moveLeft"); expect(useDocuments.getState().documents.map(document => document.id)).toEqual([second, first]);
   expect(currentDocument().id).toBe(second);
   await commands.run("tab.moveRight"); expect(useDocuments.getState().documents.map(document => document.id)).toEqual([first, second]);
+});
+test("macOS keeps native title defaults and conflict-free Replace/Preferences/Quit mappings", () => {
+  expect(config.app.windows[0].decorations).toBe(true);
+  expect("titleBarStyle" in config.app.windows[0]).toBe(false);
+  const rows = shortcutRows(true);
+  expect(rows.find(row => row.id === "search.replace")?.bindings[0]).toBe("Cmd+Alt+F");
+  expect(rows.find(row => row.id === "app.preferences")?.bindings[0]).toBe("Cmd+,");
+  expect(rows.find(row => row.id === "app.quit")?.bindings[0]).toBe("Cmd+Q");
 });
