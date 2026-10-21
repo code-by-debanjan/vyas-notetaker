@@ -5,9 +5,11 @@ import { useSettings } from "./settings";
 import { useUI } from "./ui";
 import { useClipboard } from "./clipboard";
 import { encodings } from "../commands/handlers/encoding";
+import { useSearch } from "./search";
 
 export function deriveMenuState() {
   return [
+    ...(["search.incremental", "search.next", "search.previous"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...encodings.flatMap(option => ["set", "convert"].map(mode => ({
       id: `encoding.${mode}.${option.id}`, enabled: !useUI.getState().busy && !!useDocuments.getState().document,
@@ -47,6 +49,7 @@ export function syncMenus(onError: (error: unknown) => void) {
   const unsubscribeSettings = useSettings.subscribe(schedule);
   const unsubscribeUI = useUI.subscribe(schedule);
   const unsubscribeClipboard = useClipboard.subscribe(schedule);
+  const unsubscribeSearch = useSearch.subscribe(schedule);
   schedule();
-  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); };
+  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); unsubscribeSearch(); };
 }

@@ -14,6 +14,8 @@ import { installLocalShortcuts } from "./editor/keymap";
 import { UnsavedChanges } from "./dialogs/UnsavedChanges";
 import { TextPrompt } from "./dialogs/TextPrompt";
 import { installSettings } from "./platform/settings";
+import { installSearch } from "./search/controller";
+import { FindBar } from "./search/FindBar";
 
 setupCommands();
 export default function App() {
@@ -21,19 +23,20 @@ export default function App() {
   const hasDocument = useDocuments(state => !!state.document);
   useEffect(() => {
     const settings = installSettings();
+    const search = installSearch();
     const unsubscribe = syncMenus(reportError);
     const listener = onMenuCommand(id => { void commands.run(id).catch(reportError); });
     const focus = onWindowFocus(() => { void refreshClipboard(); });
     void refreshClipboard();
     const shortcuts = installLocalShortcuts();
     const close = onCloseRequested(() => { void commands.run("app.quit").catch(reportError); });
-    return () => { settings(); unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
+    return () => { search(); settings(); unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />
     <TabBar />
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
-    {hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /></section> :
+    {hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
     <UnsavedChanges />

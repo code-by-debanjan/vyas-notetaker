@@ -206,3 +206,13 @@ initial hydration avoids overwriting edits made during loading. Browser tests do
 not touch real app settings. End-of-Phase-B gate: 27 frontend tests, 7 Rust tests,
 production build and security-config test pass. Scope/default/persistence choices
 follow the spec's proposals; macOS/native shortcut QA remains open.
+
+## Scenario 14 - search engine and incremental search
+
+Pure Normal/Extended/Regex matching, Unicode word boundaries, captures, zero-width
+matches and directional/wrapped navigation are worker-backed. Workers terminate
+after one second; stale searches cancel and cannot replace newer results. Live
+matches cap at 20,000 with an overflow indicator. Inline Find, match-case, F3/
+Shift+F3, Escape/focus return and token-backed CodeMirror decorations are wired.
+Engine/navigation/worker-timeout tests, frontend worker build and native menu
+compile pass. Worker behavior in both native WebViews remains an interactive gate.
