@@ -12,7 +12,7 @@ export function deriveMenuState(): MenuPatch[] {
   return [
     ...(["file.loadSession", "file.saveSession"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["search.incremental", "search.next", "search.previous", "search.find", "search.replace", "search.selectNext", "search.selectPrevious", "search.volatileNext", "search.volatilePrevious"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
-    ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
+    ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.column", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...encodings.flatMap(option => (["set", "convert"] as const).map(mode => ({
       id: `encoding.${mode}.${option.id}`, enabled: commands.enabled(`encoding.${mode}.${option.id}`),
       ...(mode === "set" ? { checked: option.id !== "ansi" && option.encoding === useDocuments.getState().document?.encoding && option.bom === useDocuments.getState().document?.bom } : {}),

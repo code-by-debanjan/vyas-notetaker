@@ -8,6 +8,7 @@
   "edit.delete": { "label": "Delete", "win": "Delete", "mac": "Delete", "secondary": [], "editorLocal": true },
   "edit.selectAll": { "label": "Select All", "win": "Ctrl+A", "mac": "Cmd+A", "secondary": [], "editorLocal": true },
   "edit.beginEnd": { "label": "Begin/End Select", "win": "Ctrl+Shift+B", "mac": "Cmd+Shift+B", "secondary": [], "editorLocal": true },
+  "edit.column": { "label": "Begin/End Select in Column Mode", "win": "Alt+Shift+B", "mac": "Alt+Shift+B", "secondary": [], "editorLocal": true },
   "edit.insertShort": { "label": "Date/Time (short)", "win": null, "mac": null, "secondary": [] },
   "edit.insertLong": { "label": "Date/Time (long)", "win": null, "mac": null, "secondary": [] },
   "edit.copyPath": { "label": "Full Path", "win": null, "mac": null, "secondary": [] },

@@ -1,11 +1,12 @@
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
+import { drawSelection, EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { commands, shortcuts, type CommandId } from "../commands/registry";
 import { isMac } from "../platform/ipc";
 import { reportError } from "../state/ui";
 import { extendFromAnchor, selectionAnchor } from "./beginEndSelect";
 import { searchHighlights } from "./searchHighlights";
+import { columnExtensions } from "./columnSelect";
 
 export const wrapCompartment = new Compartment();
 export function editorKey(shortcut: string) {
@@ -25,7 +26,7 @@ export function createEditorState(text = "", wrap = false) {
     } }));
   });
   return EditorState.create({ doc: text, extensions: [
-    history(), searchHighlights, selectionAnchor, extendFromAnchor, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
+    history(), drawSelection(), searchHighlights, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
     keymap.of([...bindings, ...defaultKeymap]),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
@@ -45,6 +46,7 @@ export function createEditorState(text = "", wrap = false) {
       "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "var(--editor-size, 14px)" },
       ".cm-content": { fontFamily: "var(--editor-font)", padding: "12px", caretColor: "var(--text)", lineHeight: "1.5" },
       ".cm-scroller": { overflow: "auto", fontFamily: "var(--editor-font)" },
+      ".cm-cursor": { borderLeftWidth: "2px", borderLeftColor: "var(--text)" },
       "&.cm-focused": { outline: "none" },
       "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "var(--selection)" },
     }),

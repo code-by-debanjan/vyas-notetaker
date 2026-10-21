@@ -341,3 +341,16 @@ The bounded native diff tests complete in ~0.4 s combined. Main JS fell from
 paint latency, release cold-start including restore, full process-tree idle
 memory and installer comparison are not yet certified; release/macOS measurement
 gaps remain explicit in platform-qa.md. State timing is not a substitute for them.
+
+## Scenario 26 - column selection
+
+CodeMirror rectangularSelection/crosshairCursor and multi-range drawing provide
+Alt-drag blocks. Alt+Shift+B enables per-document keyboard column mode; arrows/
+Home/End extend visual-column rectangles, typing/paste pads short rows, and
+Backspace/Delete edit the block in one transaction. Mouse geometry retains
+virtual columns through mouse-up for the same padding behavior. Tab/grapheme
+offsets use CodeMirror countColumn/findColumn; endpoints snap to its boundaries.
+Keyboard rectangles cap at 10,000 rows/100,000 columns. Ordinary Begin/End Select
+and column mode clear one another; status exposes active column mode.
+Ragged-line, tab, virtual-delete, pointer-geometry and undo tests plus production
+build pass. Physical Alt-drag/crosshair behavior on both OSes remains manual QA.

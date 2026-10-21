@@ -39,6 +39,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let paste = item("edit.paste", "Paste", false)?;
     let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).separator().item(&cut).item(&copy).item(&paste).build()?;
     for (id, label) in [("edit.delete", "Delete"), ("edit.selectAll", "Select All"), ("edit.beginEnd", "Begin/End Select")] { edit.append(&item(id, label, false)?)?; }
+    edit.append(&item("edit.column", "Begin/End Select in Column Mode", false)?)?;
     let insert = SubmenuBuilder::new(app, "Insert").item(&item("edit.insertShort", "Date/Time (short)", false)?).item(&item("edit.insertLong", "Date/Time (long)", false)?).build()?;
     let copy_path = SubmenuBuilder::new(app, "Copy to Clipboard").build()?;
     for (id, label) in [("edit.copyPath", "Full Path"), ("edit.copyName", "File Name"), ("edit.copyDirectory", "Directory Path")] { copy_path.append(&item(id, label, false)?)?; }
