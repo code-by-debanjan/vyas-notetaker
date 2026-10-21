@@ -2,7 +2,8 @@
 
 **Platform:** Tauri 2 (Rust core + system WebView), Windows & macOS desktop targets
 **Doc version:** 2.0 (rewrite of Flutter spec v1.1)
-**Status:** Draft for review — see §8 for decisions needed before scaffolding
+**Status:** Implemented development milestones through v1 packaging preparation;
+cross-platform/release acceptance and owner decisions remain open (see §8).
 
 ---
 
@@ -10,18 +11,18 @@
 
 The **feature set is unchanged** (File / Edit / Search / Format / Encoding / Tools / Preferences, tabs, compare, sessions, tab restore). What changes is who owns what, and a few things get easier or harder.
 
-| Area | Flutter spec | Tauri spec |
-| --- | --- | --- |
-| Menu bar | `MenuBar` (Windows, drawn by app) vs `PlatformMenuBar` (macOS) — two widgets, one shared model | **One native menu** built in Rust (`tauri::menu`, powered by `muda`). Windows gets a real Win32 menu bar under the title bar; macOS gets the global top-of-screen bar. No split, no duplication risk. |
-| Editor | `TextField` + possible custom rope editor | **CodeMirror 6** in the WebView — virtualized rendering, per-state undo history, word wrap, and rectangular selection are built in |
-| Column-mode select | Descoped (needs custom editor) | **Re-opened** — CodeMirror supports multi-range/rectangular selection, so this drops from "multi-scenario effort" to small–medium (see Scenario 26, §8 Q9) |
-| File I/O, encoding, trash, diff | Dart services + packages | **Rust commands** (`encoding_rs`, `trash`, `similar`, etc.) — runs off the UI thread by default |
-| Window chrome | Custom Windows title bar (`bitsdojo_window`) | **Native title bar on both OSes** (recommended — see §3.11 for why) |
-| Radio-dot marker in Encoding menu | Radio-style dot | Native menus here only support **check items** → checkmark instead of dot (§3.8) |
-| State | Riverpod | Zustand (or equivalent) in the frontend; Rust is stateless except menu registry + persistence |
-| Persistence | `shared_preferences` | JSON files in the OS app-data dir, written atomically by Rust |
-| Window size/position memory | v2 stretch | **v1** — one plugin (`tauri-plugin-window-state`) |
-| Untitled-tab recovery (Q23) | Open question | Recommended **yes** — cheap with a Rust-owned drafts folder (§3.12) |
+| Area                              | Flutter spec                                                                                   | Tauri spec                                                                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu bar                          | `MenuBar` (Windows, drawn by app) vs `PlatformMenuBar` (macOS) — two widgets, one shared model | **One native menu** built in Rust (`tauri::menu`, powered by `muda`). Windows gets a real Win32 menu bar under the title bar; macOS gets the global top-of-screen bar. No split, no duplication risk. |
+| Editor                            | `TextField` + possible custom rope editor                                                      | **CodeMirror 6** in the WebView — virtualized rendering, per-state undo history, word wrap, and rectangular selection are built in                                                                    |
+| Column-mode select                | Descoped (needs custom editor)                                                                 | **Re-opened** — CodeMirror supports multi-range/rectangular selection, so this drops from "multi-scenario effort" to small–medium (see Scenario 26, §8 Q9)                                            |
+| File I/O, encoding, trash, diff   | Dart services + packages                                                                       | **Rust commands** (`encoding_rs`, `trash`, `similar`, etc.) — runs off the UI thread by default                                                                                                       |
+| Window chrome                     | Custom Windows title bar (`bitsdojo_window`)                                                   | **Native title bar on both OSes** (recommended — see §3.11 for why)                                                                                                                                   |
+| Radio-dot marker in Encoding menu | Radio-style dot                                                                                | Native menus here only support **check items** → checkmark instead of dot (§3.8)                                                                                                                      |
+| State                             | Riverpod                                                                                       | Zustand (or equivalent) in the frontend; Rust is stateless except menu registry + persistence                                                                                                         |
+| Persistence                       | `shared_preferences`                                                                           | JSON files in the OS app-data dir, written atomically by Rust                                                                                                                                         |
+| Window size/position memory       | v2 stretch                                                                                     | **v1** — one plugin (`tauri-plugin-window-state`)                                                                                                                                                     |
+| Untitled-tab recovery (Q23)       | Open question                                                                                  | Recommended **yes** — cheap with a Rust-owned drafts folder (§3.12)                                                                                                                                   |
 
 ---
 
@@ -32,7 +33,7 @@ A lightweight, native-feeling notepad named **Vyas Notetaker**: multiple files i
 - `notepad_app_ui_design` — Windows layout (title bar, menu row, labeled toolbar buttons)
 - `notepad_app_ui_design_macos` — macOS layout (traffic lights, icon-only toolbar, pill-style tabs)
 
-~95% of logic is shared; platform differences are limited to menu *content placement*, toolbar styling, shortcut modifiers, and a handful of OS integrations behind `#[cfg]` in Rust.
+~95% of logic is shared; platform differences are limited to menu _content placement_, toolbar styling, shortcut modifiers, and a handful of OS integrations behind `#[cfg]` in Rust.
 
 ---
 
@@ -62,7 +63,7 @@ A lightweight, native-feeling notepad named **Vyas Notetaker**: multiple files i
 ### 2.2 Native menu flow
 
 1. `menu/spec.rs` defines the menu tree once (ids, labels, accelerators, checkable?, submenus).
-2. `menu/build.rs` turns it into a `tauri::menu::Menu` and attaches it app-wide; Tauri renders it natively per OS. Platform differences (macOS app menu, Windows About placement) are `#[cfg(target_os)]` branches *inside the spec*, not separate widgets.
+2. `menu/build.rs` turns it into a `tauri::menu::Menu` and attaches it app-wide; Tauri renders it natively per OS. Platform differences (macOS app menu, Windows About placement) are `#[cfg(target_os)]` branches _inside the spec_, not separate widgets.
 3. A menu click → Rust `on_menu_event` → `emit("menu://command", id)` → frontend `commands.run(id)`.
 4. Enabled/checked state flows the other way: whenever relevant frontend state changes (active doc dirty? has path? selection? undo depth? word wrap? encoding?), the frontend calls `set_menu_state(patch)`; Rust updates items via an **id→item registry it keeps itself** (don't depend on tree lookups for nested items).
 
@@ -104,24 +105,24 @@ A shortcut is bound in exactly one place. Editing keys that are inherently edito
 
 **File menu** (native)
 
-| Item | Shortcut (Win / Mac) | Behavior & implementation |
-| --- | --- | --- |
-| New | `Ctrl+N` / `Cmd+N` | Blank "Untitled" tab |
-| Open... | `Ctrl+O` / `Cmd+O` | `plugin-dialog` open, **All types** default, any extension (see §3.1.1); Rust `read_file` |
-| Open Containing Folder | — | `opener.revealItemInDir(path)`; disabled if untitled |
-| Open in Default Viewer | — | `opener.openPath(path)`; disabled if untitled |
-| Open Folder as Workspace... | — | **v2** (needs file-tree panel) |
-| Reload from Disk | `Ctrl+R` / `Cmd+R` | Rust `read_file` again; confirm if dirty |
-| Save | `Ctrl+S` / `Cmd+S` | Rust `write_file` (atomic: temp file + rename); untitled → Save As |
-| Save As... | `Ctrl+Alt+S` / `Cmd+Opt+S` | `plugin-dialog` save with type filters; rebinds tab to new path |
-| Save a Copy As... | — | Same dialog; writes copy, tab stays bound to original |
-| Save All | `Ctrl+Shift+S` / `Cmd+Shift+S` | Saves every dirty tab; untitled ones prompt in sequence |
-| Rename... | — | Rust `rename_file` (same directory, validated name); disabled if untitled |
-| Close / Close All / Close Multiple ▸ | `Ctrl+W` / `Ctrl+Shift+W` | Close Others, to Right/Left, Unmodified; **one batched prompt** for dirty tabs |
-| Move to Recycle Bin / Trash | — | `trash` crate; confirmation dialog; **label adapts per OS** (set at menu build time) |
-| Load Session... / Save Session... | — | See §3.12 |
-| Print... / Print Now | `Ctrl+P` / `Cmd+P` | See §3.14 |
-| About Vyas | — | Windows: under File (per reference). macOS: native app menu (§3.10) |
+| Item                                 | Shortcut (Win / Mac)           | Behavior & implementation                                                                 |
+| ------------------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| New                                  | `Ctrl+N` / `Cmd+N`             | Blank "Untitled" tab                                                                      |
+| Open...                              | `Ctrl+O` / `Cmd+O`             | `plugin-dialog` open, **All types** default, any extension (see §3.1.1); Rust `read_file` |
+| Open Containing Folder               | —                              | `opener.revealItemInDir(path)`; disabled if untitled                                      |
+| Open in Default Viewer               | —                              | `opener.openPath(path)`; disabled if untitled                                             |
+| Open Folder as Workspace...          | —                              | **v2** (needs file-tree panel)                                                            |
+| Reload from Disk                     | `Ctrl+R` / `Cmd+R`             | Rust `read_file` again; confirm if dirty                                                  |
+| Save                                 | `Ctrl+S` / `Cmd+S`             | Rust `write_file` (atomic: temp file + rename); untitled → Save As                        |
+| Save As...                           | `Ctrl+Alt+S` / `Cmd+Opt+S`     | `plugin-dialog` save with type filters; rebinds tab to new path                           |
+| Save a Copy As...                    | —                              | Same dialog; writes copy, tab stays bound to original                                     |
+| Save All                             | `Ctrl+Shift+S` / `Cmd+Shift+S` | Saves every dirty tab; untitled ones prompt in sequence                                   |
+| Rename...                            | —                              | Rust `rename_file` (same directory, validated name); disabled if untitled                 |
+| Close / Close All / Close Multiple ▸ | `Ctrl+W` / `Ctrl+Shift+W`      | Close Others, to Right/Left, Unmodified; **one batched prompt** for dirty tabs            |
+| Move to Recycle Bin / Trash          | —                              | `trash` crate; confirmation dialog; **label adapts per OS** (set at menu build time)      |
+| Load Session... / Save Session...    | —                              | See §3.12                                                                                 |
+| Print... / Print Now                 | `Ctrl+P` / `Cmd+P`             | See §3.14                                                                                 |
+| About Vyas                           | —                              | Windows: under File (per reference). macOS: native app menu (§3.10)                       |
 
 Items needing a real path (Open Containing Folder, Open in Default Viewer, Rename, Move to Recycle Bin) are **disabled, not hidden**, for untitled docs — driven by `set_menu_state`.
 
@@ -135,27 +136,27 @@ Behavior is identical to the Flutter spec: any file is read/written as plain tex
 
 **Toolbar** (web-rendered, one component; `platform` prop switches labeled vs icon-only):
 
-| Icon | Command | Shortcut | Notes |
-| --- | --- | --- | --- |
-| New | `file.new` | `Ctrl/Cmd+N` | |
-| Save | `file.save` | `Ctrl/Cmd+S` | |
-| Cut / Copy | `edit.cut` / `edit.copy` | `Ctrl/Cmd+X` / `C` | Disabled when selection is empty |
-| Paste | `edit.paste` | `Ctrl/Cmd+V` | Disabled when clipboard has no text. The web has no clipboard-change event: re-check on window focus and after in-app copy/cut (`clipboard-manager` plugin) |
-| Undo / Redo | `edit.undo` / `edit.redo` | `Ctrl+Z` / `Ctrl+Y` (Mac: `Cmd+Z` / `Cmd+Shift+Z`) | Per-document history — see below |
-| Search | `search.find` | `Ctrl/Cmd+F` | See §3.5 |
+| Icon        | Command                   | Shortcut                                           | Notes                                                                                                                                                       |
+| ----------- | ------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New         | `file.new`                | `Ctrl/Cmd+N`                                       |                                                                                                                                                             |
+| Save        | `file.save`               | `Ctrl/Cmd+S`                                       |                                                                                                                                                             |
+| Cut / Copy  | `edit.cut` / `edit.copy`  | `Ctrl/Cmd+X` / `C`                                 | Disabled when selection is empty                                                                                                                            |
+| Paste       | `edit.paste`              | `Ctrl/Cmd+V`                                       | Disabled when clipboard has no text. The web has no clipboard-change event: re-check on window focus and after in-app copy/cut (`clipboard-manager` plugin) |
+| Undo / Redo | `edit.undo` / `edit.redo` | `Ctrl+Z` / `Ctrl+Y` (Mac: `Cmd+Z` / `Cmd+Shift+Z`) | Per-document history — see below                                                                                                                            |
+| Search      | `search.find`             | `Ctrl/Cmd+F`                                       | See §3.5                                                                                                                                                    |
 
 **Edit menu** (native; same commands as toolbar)
 
-| Item | Shortcut | Notes |
-| --- | --- | --- |
-| Undo / Redo | `Ctrl+Z` or `Alt+Backspace` / `Ctrl+Y` or `Ctrl+Shift+Z` | Greyed when stack empty (`undoDepth`/`redoDepth` from CodeMirror history) |
-| Cut / Copy / Paste | `Ctrl+X`/`Shift+Del`, `Ctrl+C`/`Ctrl+Ins`, `Ctrl+V`/`Shift+Ins` | Secondary shortcuts via frontend keymap |
-| Delete | `Del` | Deletes selection, clipboard untouched |
-| Select All | `Ctrl+A` | |
-| Begin/End Select | `Ctrl+Shift+B` | Custom CodeMirror command + state field holding the anchor; moving the cursor extends selection until toggled off |
-| Begin/End Select in Column Mode | `Alt+Shift+B` | **Now feasible** — see §3.3 and Q9 |
-| Insert ▸ | — | **Proposed** (unconfirmed, Q8): Date/Time (short), Date/Time (long) |
-| Copy to Clipboard ▸ | — | **Proposed** (unconfirmed, Q8): Full Path, File Name, Directory Path; disabled if untitled |
+| Item                            | Shortcut                                                        | Notes                                                                                                             |
+| ------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Undo / Redo                     | `Ctrl+Z` or `Alt+Backspace` / `Ctrl+Y` or `Ctrl+Shift+Z`        | Greyed when stack empty (`undoDepth`/`redoDepth` from CodeMirror history)                                         |
+| Cut / Copy / Paste              | `Ctrl+X`/`Shift+Del`, `Ctrl+C`/`Ctrl+Ins`, `Ctrl+V`/`Shift+Ins` | Secondary shortcuts via frontend keymap                                                                           |
+| Delete                          | `Del`                                                           | Deletes selection, clipboard untouched                                                                            |
+| Select All                      | `Ctrl+A`                                                        |                                                                                                                   |
+| Begin/End Select                | `Ctrl+Shift+B`                                                  | Custom CodeMirror command + state field holding the anchor; moving the cursor extends selection until toggled off |
+| Begin/End Select in Column Mode | `Alt+Shift+B`                                                   | **Now feasible** — see §3.3 and Q9                                                                                |
+| Insert ▸                        | —                                                               | **Proposed** (unconfirmed, Q8): Date/Time (short), Date/Time (long)                                               |
+| Copy to Clipboard ▸             | —                                                               | **Proposed** (unconfirmed, Q8): Full Path, File Name, Directory Path; disabled if untitled                        |
 
 **Undo/redo:** one CodeMirror `EditorState` per tab, each with its own `history()`. Switching tabs swaps the state into the view, so history is automatically per-document. There is no separate undo service.
 
@@ -171,16 +172,16 @@ Behavior is identical to the Flutter spec: any file is read/written as plain tex
 
 ### 3.4 Format menu
 
-| Item | Shortcut | Details |
-| --- | --- | --- |
-| Word Wrap | — | `CheckMenuItem`; default TBC (Q20) |
-| Increase Font / Decrease Font / Reset | — | Proposed `Ctrl/Cmd+=`, `Ctrl/Cmd+-`, `Ctrl/Cmd+0` (unconfirmed, Q20) |
+| Item                                  | Shortcut | Details                                                              |
+| ------------------------------------- | -------- | -------------------------------------------------------------------- |
+| Word Wrap                             | —        | `CheckMenuItem`; default TBC (Q20)                                   |
+| Increase Font / Decrease Font / Reset | —        | Proposed `Ctrl/Cmd+=`, `Ctrl/Cmd+-`, `Ctrl/Cmd+0` (unconfirmed, Q20) |
 
 App-wide vs per-document scope and font persistence remain open (Q21, Q22). Default assumption: app-wide, held in the settings store.
 
 ### 3.5 Search
 
-**Search menu** — same items and shortcuts as the Flutter spec (Find…, Find in Files… *(v2)*, Find Next/Previous, Select and Find Next/Previous, Find (Volatile) Next/Previous, Replace…, Incremental Search).
+**Search menu** — same items and shortcuts as the Flutter spec (Find…, Find in Files… _(v2)_, Find Next/Previous, Select and Find Next/Previous, Find (Volatile) Next/Previous, Replace…, Incremental Search).
 
 **Find and Replace dialog** — same options and defaults as the Flutter spec (Backward direction, Match whole word, Match case, Wrap around; Normal / Extended / Regular expression modes; ". matches newline" enabled only in Regex mode).
 
@@ -212,10 +213,10 @@ Same picker (two tabs / tab + disk file / two disk files) and same view requirem
 
 Same two groups as the Flutter spec, with the semantics made precise for a system where text is always Unicode in memory:
 
-| Group | Meaning in this design |
-| --- | --- |
-| **Set as** (ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM, Character sets ▸) | *Reinterpret*: re-read the **original bytes from disk** with the chosen encoding and replace the tab's text. Prompts first if the tab is dirty (edits would be discarded). On an untitled doc it simply sets the encoding used at save time. |
-| **Convert to …** | *Re-encode*: the text stays as-is; the document's target encoding changes and the tab is marked dirty. Before applying, Rust `check_encodable(text, encoding)` reports characters that can't be represented (e.g. emoji → ANSI) so the user can cancel. Disk is untouched until Save. |
+| Group                                                                               | Meaning in this design                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Set as** (ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM, Character sets ▸) | _Reinterpret_: re-read the **original bytes from disk** with the chosen encoding and replace the tab's text. Prompts first if the tab is dirty (edits would be discarded). On an untitled doc it simply sets the encoding used at save time.                                          |
+| **Convert to …**                                                                    | _Re-encode_: the text stays as-is; the document's target encoding changes and the tab is marked dirty. Before applying, Rust `check_encodable(text, encoding)` reports characters that can't be represented (e.g. emoji → ANSI) so the user can cancel. Disk is untouched until Save. |
 
 Implementation notes:
 
@@ -227,7 +228,7 @@ Implementation notes:
 
 ### 3.9 Preferences
 
-- **Theme (System / Light / Dark):** frontend CSS variables switch on a `data-theme` attribute; additionally call the window API `setTheme(null | 'light' | 'dark')` so the native title bar and macOS menu follow. Persisted. In *System* mode, listen for OS changes live. **Caveat:** the native Windows menu bar may not darken with the theme — see Spike S3.
+- **Theme (System / Light / Dark):** frontend CSS variables switch on a `data-theme` attribute; additionally call the window API `setTheme(null | 'light' | 'dark')` so the native title bar and macOS menu follow. Persisted. In _System_ mode, listen for OS changes live. **Caveat:** the native Windows menu bar may not darken with the theme — see Spike S3.
 - **Keyboard Shortcuts:** read-only, searchable list generated from `shared/shortcuts.json` for the current OS; grouped by menu. No remapping in v1.
 - Presented as an in-app modal view (web) opened by the Preferences menu item.
 
@@ -235,25 +236,25 @@ Implementation notes:
 
 Top-level menus: File, Edit, Search, View, Format, Encoding, Tools, Preferences, Help. (Note: **View** and **Help** appear in the original top-level list but their contents were never specified — Q26.)
 
-| | Windows | macOS |
-| --- | --- | --- |
-| Rendered by | OS (Win32 menu bar under the title bar) | OS (global menu bar) |
-| Extra app menu | — | `Vyas Notetaker`: About, **Preferences… (`Cmd+,`)**, Services, Hide, Hide Others, Quit |
-| Preferences | Top-level menu | Moves into the app menu (resolves Q14 in favor of the platform convention) |
-| About Vyas | File menu | App menu — native panel (resolves Q16 the same way) |
-| Window menu | Optional | Standard Window menu (Minimize, Zoom) — add via Tauri's window submenu helper |
+|                | Windows                                 | macOS                                                                                  |
+| -------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| Rendered by    | OS (Win32 menu bar under the title bar) | OS (global menu bar)                                                                   |
+| Extra app menu | —                                       | `Vyas Notetaker`: About, **Preferences… (`Cmd+,`)**, Services, Hide, Hide Others, Quit |
+| Preferences    | Top-level menu                          | Moves into the app menu (resolves Q14 in favor of the platform convention)             |
+| About Vyas     | File menu                               | App menu — native panel (resolves Q16 the same way)                                    |
+| Window menu    | Optional                                | Standard Window menu (Minimize, Zoom) — add via Tauri's window submenu helper          |
 
 Because there is one Tauri `Menu`, there is **no in-window row to accidentally duplicate** on macOS. macOS-only constraint: the global menu can contain only submenus at top level.
 
-macOS shortcut mapping rule: `Ctrl` → `Cmd` by default (`CmdOrCtrl`); `Alt` → `Option`. Known conflicts to resolve in `shortcuts.json`: `Cmd+H` is system *Hide* (so Replace needs another binding, proposed `Cmd+Opt+F`), `Cmd+R` and others to review (Q27).
+macOS shortcut mapping rule: `Ctrl` → `Cmd` by default (`CmdOrCtrl`); `Alt` → `Option`. Known conflicts to resolve in `shortcuts.json`: `Cmd+H` is system _Hide_ (so Replace needs another binding, proposed `Cmd+Opt+F`), `Cmd+R` and others to review (Q27).
 
 ### 3.11 Window chrome
 
-| | Windows | macOS |
-| --- | --- | --- |
-| Title bar | **Native** (recommended) | **Native** — traffic lights top-left; toolbar sits just below |
-| Menu | Native menu bar directly beneath title bar | Global menu bar |
-| Toolbar / tabs / status bar | Web-rendered | Web-rendered (icon-only toolbar, pill tabs) |
+|                             | Windows                                    | macOS                                                         |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| Title bar                   | **Native** (recommended)                   | **Native** — traffic lights top-left; toolbar sits just below |
+| Menu                        | Native menu bar directly beneath title bar | Global menu bar                                               |
+| Toolbar / tabs / status bar | Web-rendered                               | Web-rendered (icon-only toolbar, pill tabs)                   |
 
 **Why native on Windows:** the Flutter spec's custom-drawn title bar (icon + name) conflicts with "menus are OS-native." A frameless Tauri window (`decorations: false`) means drawing your own minimize/maximize/close, and Windows 11 **Snap Layouts** on the maximize button are a known gap for frameless Tauri windows (workarounds exist as third-party plugins). It also adds risk to how the native menu attaches. Native title bar = least code, fully OS-correct. Cost: the Windows mockup's custom title bar can't be matched pixel-for-pixel (Q28). Note the Flutter spec contradicted itself here (§1 said native title bar, §2.11 said custom).
 
@@ -261,17 +262,17 @@ macOS shortcut mapping rule: `Ctrl` → `Cmd` by default (`CmdOrCtrl`); `Alt` �
 
 All stored under the OS app-data dir, written **atomically** (temp file + rename) by Rust.
 
-| File | Contents | Scope |
-| --- | --- | --- |
-| `settings.json` | theme, word wrap, font size (if persisted — Q22) | v1 |
-| `session.json` | open tabs: path, encoding, active tab, cursor, scroll | v1 (auto-restore on launch) |
-| `drafts/<docId>.txt` | unsaved/untitled content, written debounced (~1 s after edit) | v1 (recommended — resolves Q23; gives hot-exit) |
-| window state | size, position, maximized — `tauri-plugin-window-state` | **v1** (was v2) |
-| `sessions/*.json` | user-named sessions: `{ version: 1, tabs: [{ path, encoding }] }` | v1 (Load/Save Session; format confirms Q6) |
+| File                 | Contents                                                          | Scope                                           |
+| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| `settings.json`      | theme, word wrap, font size (if persisted — Q22)                  | v1                                              |
+| `session.json`       | open tabs: path, encoding, active tab, cursor, scroll             | v1 (auto-restore on launch)                     |
+| `drafts/<docId>.txt` | unsaved/untitled content, written debounced (~1 s after edit)     | v1 (recommended — resolves Q23; gives hot-exit) |
+| window state         | size, position, maximized — `tauri-plugin-window-state`           | **v1** (was v2)                                 |
+| `sessions/*.json`    | user-named sessions: `{ version: 1, tabs: [{ path, encoding }] }` | v1 (Load/Save Session; format confirms Q6)      |
 
 - Restore runs before the window is shown to the user's input; **load only the active tab's content first** and hydrate others lazily to protect cold-start time.
 - Restored tabs whose files have disappeared show a non-blocking "file missing" state rather than failing the launch.
-- Auto-restore and named sessions never fight: Load Session *adds to / replaces* the current tab set via the same `documents.openMany` action, and auto-restore simply snapshots whatever the tab set currently is.
+- Auto-restore and named sessions never fight: Load Session _adds to / replaces_ the current tab set via the same `documents.openMany` action, and auto-restore simply snapshots whatever the tab set currently is.
 - A dirty saved file with a draft restores the **draft** and marks the tab dirty.
 
 ### 3.13 Non-functional requirements
@@ -288,12 +289,12 @@ All stored under the OS app-data dir, written **atomically** (temp file + rename
 
 ### 3.15 Tauri-specific additions (small, recommended)
 
-| Addition | Why |
-| --- | --- |
-| `tauri-plugin-single-instance` | Opening a file while the app runs adds a tab to the existing window instead of launching a second copy |
-| Drag-and-drop files onto the window | Opens them as tabs (`onDragDropEvent`) |
-| File association / "Open with" | Handle launch args (Windows) and the macOS opened-file event |
-| External-change detection (`notify` crate) | Prompt "File changed on disk — reload?" — optional, v1.1 |
+| Addition                                   | Why                                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `tauri-plugin-single-instance`             | Opening a file while the app runs adds a tab to the existing window instead of launching a second copy |
+| Drag-and-drop files onto the window        | Opens them as tabs (`onDragDropEvent`)                                                                 |
+| File association / "Open with"             | Handle launch args (Windows) and the macOS opened-file event                                           |
+| External-change detection (`notify` crate) | Prompt "File changed on disk — reload?" — optional, v1.1                                               |
 
 ---
 
@@ -354,27 +355,27 @@ vyas-notetaker/
 
 ## 5. Suggested Crates & Packages
 
-| Purpose | Choice |
-| --- | --- |
-| App shell | `tauri` 2.x |
-| Native menu | `tauri::menu` (built on `muda`) — no extra dependency |
-| Dialogs (open/save/message) | `tauri-plugin-dialog` |
-| Reveal in folder / open default app | `tauri-plugin-opener` |
-| Clipboard | `tauri-plugin-clipboard-manager` |
-| Window size/position memory | `tauri-plugin-window-state` |
-| Single instance | `tauri-plugin-single-instance` |
-| OS/platform detection | `tauri-plugin-os` |
-| Encodings | `encoding_rs`, `chardetng` (+ `codepage`/`oem_cp` if OEM pages needed) |
-| Trash / recycle bin | `trash` |
-| Diff | `similar` |
-| File watching (optional) | `notify` |
-| Typed IPC | `tauri-specta` |
-| Serialization / errors | `serde`, `serde_json`, `thiserror` |
-| Frontend framework | React 18 + TypeScript + Vite |
-| Editor | `codemirror` 6 (`@codemirror/state`, `view`, `commands`) |
-| Frontend state | `zustand` |
-| Tab drag-reorder | `@dnd-kit/core` + `sortable` |
-| Tests | `vitest` (frontend), `cargo test` (Rust). E2E via `tauri-driver` works on Windows/Linux only, not macOS — macOS relies on unit tests + manual QA. |
+| Purpose                             | Choice                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App shell                           | `tauri` 2.x                                                                                                                                       |
+| Native menu                         | `tauri::menu` (built on `muda`) — no extra dependency                                                                                             |
+| Dialogs (open/save/message)         | `tauri-plugin-dialog`                                                                                                                             |
+| Reveal in folder / open default app | `tauri-plugin-opener`                                                                                                                             |
+| Clipboard                           | `tauri-plugin-clipboard-manager`                                                                                                                  |
+| Window size/position memory         | `tauri-plugin-window-state`                                                                                                                       |
+| Single instance                     | `tauri-plugin-single-instance`                                                                                                                    |
+| OS/platform detection               | `tauri-plugin-os`                                                                                                                                 |
+| Encodings                           | `encoding_rs`, `chardetng` (+ `codepage`/`oem_cp` if OEM pages needed)                                                                            |
+| Trash / recycle bin                 | `trash`                                                                                                                                           |
+| Diff                                | `similar`                                                                                                                                         |
+| File watching (optional)            | `notify`                                                                                                                                          |
+| Typed IPC                           | `tauri-specta`                                                                                                                                    |
+| Serialization / errors              | `serde`, `serde_json`, `thiserror`                                                                                                                |
+| Frontend framework                  | React 18 + TypeScript + Vite                                                                                                                      |
+| Editor                              | `codemirror` 6 (`@codemirror/state`, `view`, `commands`)                                                                                          |
+| Frontend state                      | `zustand`                                                                                                                                         |
+| Tab drag-reorder                    | `@dnd-kit/core` + `sortable`                                                                                                                      |
+| Tests                               | `vitest` (frontend), `cargo test` (Rust). E2E via `tauri-driver` works on Windows/Linux only, not macOS — macOS relies on unit tests + manual QA. |
 
 ---
 
@@ -392,14 +393,14 @@ Implementation evidence and provisional fallback decisions for S1-S6 are recorde
 in [implementation-progress.md](implementation-progress.md#scenario-0---feasibility).
 The harness builds on Windows; native interactive and macOS sign-off remain open.
 
-| # | Spike | Question | Fallback |
-| --- | --- | --- | --- |
-| S1 | Accelerators vs editor keys | Do menu accelerators for `Ctrl/Cmd+C/V/X/Z/Y/A` fire exactly once with the webview focused on both OSes (no double-handling, no swallowed keys)? | Show shortcut as label text only (`Copy\tCtrl+C`) and let CodeMirror own the key; menu click still dispatches the command |
-| S2 | `window.print()` | Does printing the print-only stylesheet work correctly on Windows and macOS? | Call `webview.print()` on macOS |
-| S3 | Windows dark menu | Does the native menu bar follow Dark theme on Windows 10/11? | Accept a light menu bar, or reconsider a custom in-window menu (breaks the "OS-native" requirement — needs stakeholder call) |
-| S4 | Unsaved-changes dialog | Can `plugin-dialog` show a native **Save / Don't Save / Cancel** (3-button) message with custom labels? | Web modal styled to match |
-| S5 | Print Now | Reliable silent print path on both OSes | Make Print Now open the dialog (Q7) |
-| S6 | Long-line performance | 5 MB single-line file in CodeMirror | Warn + disable wrapping above a threshold |
+| #   | Spike                       | Question                                                                                                                                         | Fallback                                                                                                                     |
+| --- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| S1  | Accelerators vs editor keys | Do menu accelerators for `Ctrl/Cmd+C/V/X/Z/Y/A` fire exactly once with the webview focused on both OSes (no double-handling, no swallowed keys)? | Show shortcut as label text only (`Copy\tCtrl+C`) and let CodeMirror own the key; menu click still dispatches the command    |
+| S2  | `window.print()`            | Does printing the print-only stylesheet work correctly on Windows and macOS?                                                                     | Call `webview.print()` on macOS                                                                                              |
+| S3  | Windows dark menu           | Does the native menu bar follow Dark theme on Windows 10/11?                                                                                     | Accept a light menu bar, or reconsider a custom in-window menu (breaks the "OS-native" requirement — needs stakeholder call) |
+| S4  | Unsaved-changes dialog      | Can `plugin-dialog` show a native **Save / Don't Save / Cancel** (3-button) message with custom labels?                                          | Web modal styled to match                                                                                                    |
+| S5  | Print Now                   | Reliable silent print path on both OSes                                                                                                          | Make Print Now open the dialog (Q7)                                                                                          |
+| S6  | Long-line performance       | 5 MB single-line file in CodeMirror                                                                                                              | Warn + disable wrapping above a threshold                                                                                    |
 
 ---
 
@@ -407,39 +408,64 @@ The harness builds on Windows; native interactive and macOS sign-off remain open
 
 Status key — **R** resolved/changed by the Tauri design · **C** carried over unchanged · **N** new.
 
-| # | Status | Question |
-| --- | --- | --- |
-| 1 | **N** | Confirm frontend stack: React + TS + Zustand (recommended) vs Svelte/Vue/Solid. CodeMirror 6 is framework-agnostic. |
-| 2 | **R** | Session restore is v1 (spec 3.12). |
-| 3 | C | Minimum OS versions (Tauri 2 minimum macOS and Windows/WebView2 availability) — confirm against current Tauri docs before committing. |
-| 4 | C | Linux: Tauri supports it, so scaffolding it later is cheap — confirm intent. |
-| 5 | C | "Open Folder as Workspace" v1 or v2 (file-tree panel). |
-| 6 | C | Session file format — proposed JSON in §3.12; confirm default folder. |
-| 7 | C | **Print Now** semantics — silent default printer is not natively supported (§3.14); decide acceptable fallback. |
-| 8 | C | Edit ▸ Insert / Copy to Clipboard contents — proposals in §3.2. |
-| 9 | **R→reopened** | **Column mode** was descoped because Flutter's `TextField` can't do it; CodeMirror can. Recommend promoting to v1 or v1.1. |
-| 10 | C | Character sets list — `encoding_rs` set is the proposed base; need UTF-32 / OEM pages? |
-| 11 | C | `Ctrl+F`: full dialog or inline bar? |
-| 12 | C | Find in Files v1/v2 (depends on #5). |
-| 13 | C | Volatile search semantics. |
-| 14 | **R** | Preferences placement on macOS → app menu, `Cmd+,` (proposed). Confirm. |
-| 15 | C | About copyright text and optional links. |
-| 16 | **R** | About placement on macOS → app menu native panel (proposed). Confirm. |
-| 17 | **R (proposed)** | Extension mappings drafted in Appendix A — confirm; CSV entry still needed. |
-| 18 | C | Compare under a new Tools menu? |
-| 19 | C | Closing a tab that's being compared. |
-| 20 | C | Format-menu shortcuts and Word Wrap default. |
-| 21 | C | Word wrap / font: app-wide vs per-document. |
-| 22 | C | Persist font size across restarts. |
-| 23 | **R (proposed)** | Cache untitled content via `drafts/` (§3.12). Confirm. |
-| 24 | **N** | Preserve original line endings on save (proposed yes) and show EOL in status bar? |
-| 25 | **N** | "ANSI" on macOS: treat as `windows-1252`? |
-| 26 | **N** | Contents of the **View** and **Help** menus (listed in the original but never defined). |
-| 27 | **N** | macOS shortcut conflicts (`Cmd+H`, `Cmd+R`, …) — accept proposed remaps? |
-| 28 | **N** | Accept native Windows title bar (can't match the custom title-bar mockup exactly)? |
-| 29 | **N** | Windows dark-theme menu bar acceptable if S3 shows it stays light? |
-| 30 | **N** | Radio dot → checkmark for the Encoding menu acceptable? |
-| 31 | **N** | Is auto-update / installer signing in scope for v1? |
+### Implementation Defaults (Not Owner Approvals)
+
+The implementation uses React 19/TypeScript/Zustand, native decorated windows,
+shared command/shortcut metadata, grouped encoding check items and raw binary IPC.
+Named sessions use user-chosen JSON files; recovery/drafts are separate app-data
+files with active-first lazy hydration. Draft caching defaults on with an explicit
+plaintext opt-out. LF/CRLF/CR are preserved; format settings are app-wide/persisted.
+Ctrl+F opens the non-modal full panel; volatile/select searches preserve the stored
+term/history. macOS Replace is Cmd+Opt+F, Preferences is Cmd+, and About is native.
+Compare uses read-only snapshots under Tools; both column-selection paths are
+implemented. Date/time insertion and path-copy implement the proposed Q8 contents;
+the filter catalog includes CSV/TSV. About copyright comes from the repository license.
+
+Print Now currently opens the print dialog (provisional fallback, not silent
+printing). macOS ANSI uses Windows-1252; Windows ANSI uses GetACP-supported codecs.
+The macOS packaging floor is provisionally 14.0; OS/WebView security policy needs
+owner review. Windows native-menu coloring is not replaced by a web menu.
+These choices do not silently resolve stakeholder/security questions below.
+
+The roadmap's v2 items remain gated backlog. Local unsigned Windows installers
+were built, but signing/notarization, macOS/clean-machine QA, license review and
+CI-only release artifacts are **not complete**. CI remains explicitly disabled.
+See [implementation-progress.md](implementation-progress.md),
+[platform-qa.md](platform-qa.md) and [release-preparation.md](release-preparation.md).
+
+| #   | Status           | Question                                                                                                                              |
+| --- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **N**            | Confirm frontend stack: React + TS + Zustand (recommended) vs Svelte/Vue/Solid. CodeMirror 6 is framework-agnostic.                   |
+| 2   | **R**            | Session restore is v1 (spec 3.12).                                                                                                    |
+| 3   | C                | Minimum OS versions (Tauri 2 minimum macOS and Windows/WebView2 availability) — confirm against current Tauri docs before committing. |
+| 4   | C                | Linux: Tauri supports it, so scaffolding it later is cheap — confirm intent.                                                          |
+| 5   | C                | "Open Folder as Workspace" v1 or v2 (file-tree panel).                                                                                |
+| 6   | C                | Session file format — proposed JSON in §3.12; confirm default folder.                                                                 |
+| 7   | C                | **Print Now** semantics — silent default printer is not natively supported (§3.14); decide acceptable fallback.                       |
+| 8   | C                | Edit ▸ Insert / Copy to Clipboard contents — proposals in §3.2.                                                                       |
+| 9   | **R→reopened**   | **Column mode** was descoped because Flutter's `TextField` can't do it; CodeMirror can. Recommend promoting to v1 or v1.1.            |
+| 10  | C                | Character sets list — `encoding_rs` set is the proposed base; need UTF-32 / OEM pages?                                                |
+| 11  | C                | `Ctrl+F`: full dialog or inline bar?                                                                                                  |
+| 12  | C                | Find in Files v1/v2 (depends on #5).                                                                                                  |
+| 13  | C                | Volatile search semantics.                                                                                                            |
+| 14  | **R**            | Preferences placement on macOS → app menu, `Cmd+,` (proposed). Confirm.                                                               |
+| 15  | C                | About copyright text and optional links.                                                                                              |
+| 16  | **R**            | About placement on macOS → app menu native panel (proposed). Confirm.                                                                 |
+| 17  | **R (proposed)** | Extension mappings drafted in Appendix A — confirm; CSV entry still needed.                                                           |
+| 18  | C                | Compare under a new Tools menu?                                                                                                       |
+| 19  | C                | Closing a tab that's being compared.                                                                                                  |
+| 20  | C                | Format-menu shortcuts and Word Wrap default.                                                                                          |
+| 21  | C                | Word wrap / font: app-wide vs per-document.                                                                                           |
+| 22  | C                | Persist font size across restarts.                                                                                                    |
+| 23  | **R (proposed)** | Cache untitled content via `drafts/` (§3.12). Confirm.                                                                                |
+| 24  | **N**            | Preserve original line endings on save (proposed yes) and show EOL in status bar?                                                     |
+| 25  | **N**            | "ANSI" on macOS: treat as `windows-1252`?                                                                                             |
+| 26  | **N**            | Contents of the **View** and **Help** menus (listed in the original but never defined).                                               |
+| 27  | **N**            | macOS shortcut conflicts (`Cmd+H`, `Cmd+R`, …) — accept proposed remaps?                                                              |
+| 28  | **N**            | Accept native Windows title bar (can't match the custom title-bar mockup exactly)?                                                    |
+| 29  | **N**            | Windows dark-theme menu bar acceptable if S3 shows it stays light?                                                                    |
+| 30  | **N**            | Radio dot → checkmark for the Encoding menu acceptable?                                                                               |
+| 31  | **N**            | Is auto-update / installer signing in scope for v1?                                                                                   |
 
 ---
 
@@ -447,51 +473,51 @@ Status key — **R** resolved/changed by the Tauri design · **C** carried over 
 
 "All types" (`*`) is default and first. Labels come from the approved reference screenshots; extension mappings below are **proposals** pending Q17. Content is always treated as plain text.
 
-| Label | Extensions | Label | Extensions |
-| --- | --- | --- | --- |
-| Normal text file | txt, log | Flash ActionScript file | as |
-| Ada file | ada, adb, ads | Assembly language source | asm, s |
-| ASN.1 file | asn, asn1 | Active Server Pages script | asp |
-| AutoIt | au3 | AviSynth scripts | avs, avsi |
-| BaanC file | bc, cln | Unix script file | sh, bash, zsh |
-| Batch file | bat, cmd | BlitzBasic file | bb |
-| C source file | c, h | CAML | ml, mli |
-| CMake file | cmake | COBOL | cbl, cob |
-| Csound file | csd, orc, sco | CoffeeScript | coffee |
-| C++ source file | cpp, cc, cxx, hpp | C# source file | cs |
-| CSS file | css | D programming language | d |
-| Diff file | diff, patch | Erlang file | erl, hrl |
-| ESCRIPT file | esc | Forth file | forth, fth |
-| Fortran free form | f90, f95, f03 | Fortran fixed form | f, for |
-| FreeBasic file | bas, bi | Gui4Cli file | gui |
-| Haskell | hs, lhs | Hollywood script | hws |
-| HTML file | html, htm | MS ini file | ini |
-| Inno Setup script | iss | Intel HEX | hex |
-| Java source file | java | JavaScript file | js, mjs |
-| JSON file | json | JSON5 file | json5 |
-| JavaServer Pages | jsp | KiXtart file | kix |
-| Lisp | lsp, lisp | LaTeX file | tex (shared), ltx |
-| Lua source file | lua | Makefile | mk, makefile |
-| MATLAB | m | Transact-SQL | tsql |
-| MMIXAL file | mms | Nim file | nim |
-| extended crontab | crontab | MSDOS style/ASCII art | nfo |
-| NSIS script | nsi, nsh | OScript source | osx |
-| Objective-C source | m, mm | Pascal source | pas, pp |
-| Perl source file | pl, pm | PHP file | php |
-| PostScript file | ps | PowerShell | ps1, psm1 |
-| Properties file | properties | PureBasic file | pb |
-| Python file | py, pyw | GDScript file | gd |
-| R programming language | r | REBOL file | r3, reb |
-| Registry file | reg | Windows Resource file | rc |
-| Ruby file | rb | Rust file | rs |
-| Scheme file | scm, ss | Smalltalk file | st |
-| Spice file | sp, cir | SQL file | sql |
-| Motorola S-Record | srec, s19 | Swift file | swift |
-| Tcl file | tcl | Tektronix extended HEX | tek |
-| TeX file | tex, sty | Visual Basic file | vb, vbs |
-| txt2tags file | t2t | TypeScript file | ts, tsx |
-| Verilog file | v, sv | VHDL file | vhd, vhdl |
-| Visual Prolog file | pro | XML file | xml, xsl, svg |
-| YAML file | yaml, yml | **CSV file (proposed addition)** | csv, tsv |
+| Label                  | Extensions        | Label                            | Extensions        |
+| ---------------------- | ----------------- | -------------------------------- | ----------------- |
+| Normal text file       | txt, log          | Flash ActionScript file          | as                |
+| Ada file               | ada, adb, ads     | Assembly language source         | asm, s            |
+| ASN.1 file             | asn, asn1         | Active Server Pages script       | asp               |
+| AutoIt                 | au3               | AviSynth scripts                 | avs, avsi         |
+| BaanC file             | bc, cln           | Unix script file                 | sh, bash, zsh     |
+| Batch file             | bat, cmd          | BlitzBasic file                  | bb                |
+| C source file          | c, h              | CAML                             | ml, mli           |
+| CMake file             | cmake             | COBOL                            | cbl, cob          |
+| Csound file            | csd, orc, sco     | CoffeeScript                     | coffee            |
+| C++ source file        | cpp, cc, cxx, hpp | C# source file                   | cs                |
+| CSS file               | css               | D programming language           | d                 |
+| Diff file              | diff, patch       | Erlang file                      | erl, hrl          |
+| ESCRIPT file           | esc               | Forth file                       | forth, fth        |
+| Fortran free form      | f90, f95, f03     | Fortran fixed form               | f, for            |
+| FreeBasic file         | bas, bi           | Gui4Cli file                     | gui               |
+| Haskell                | hs, lhs           | Hollywood script                 | hws               |
+| HTML file              | html, htm         | MS ini file                      | ini               |
+| Inno Setup script      | iss               | Intel HEX                        | hex               |
+| Java source file       | java              | JavaScript file                  | js, mjs           |
+| JSON file              | json              | JSON5 file                       | json5             |
+| JavaServer Pages       | jsp               | KiXtart file                     | kix               |
+| Lisp                   | lsp, lisp         | LaTeX file                       | tex (shared), ltx |
+| Lua source file        | lua               | Makefile                         | mk, makefile      |
+| MATLAB                 | m                 | Transact-SQL                     | tsql              |
+| MMIXAL file            | mms               | Nim file                         | nim               |
+| extended crontab       | crontab           | MSDOS style/ASCII art            | nfo               |
+| NSIS script            | nsi, nsh          | OScript source                   | osx               |
+| Objective-C source     | m, mm             | Pascal source                    | pas, pp           |
+| Perl source file       | pl, pm            | PHP file                         | php               |
+| PostScript file        | ps                | PowerShell                       | ps1, psm1         |
+| Properties file        | properties        | PureBasic file                   | pb                |
+| Python file            | py, pyw           | GDScript file                    | gd                |
+| R programming language | r                 | REBOL file                       | r3, reb           |
+| Registry file          | reg               | Windows Resource file            | rc                |
+| Ruby file              | rb                | Rust file                        | rs                |
+| Scheme file            | scm, ss           | Smalltalk file                   | st                |
+| Spice file             | sp, cir           | SQL file                         | sql               |
+| Motorola S-Record      | srec, s19         | Swift file                       | swift             |
+| Tcl file               | tcl               | Tektronix extended HEX           | tek               |
+| TeX file               | tex, sty          | Visual Basic file                | vb, vbs           |
+| txt2tags file          | t2t               | TypeScript file                  | ts, tsx           |
+| Verilog file           | v, sv             | VHDL file                        | vhd, vhdl         |
+| Visual Prolog file     | pro               | XML file                         | xml, xsl, svg     |
+| YAML file              | yaml, yml         | **CSV file (proposed addition)** | csv, tsv          |
 
 Where extensions overlap (`.m`, `.tex`), the dialog lists the label under both and the user's choice sets the save extension — no content behavior depends on it.

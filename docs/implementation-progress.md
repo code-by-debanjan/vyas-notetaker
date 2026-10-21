@@ -368,3 +368,24 @@ remain visible. See release-preparation.md for hashes and audit triage.
 **Not complete as a release:** signing credentials, notarization/macOS build,
 CI-only artifact policy, license/security review and clean-machine installation
 are external gates. No unsigned artifact is represented as a production release.
+
+## Scenario 28 - backlog and final reconciliation
+
+The roadmap now records a decision/dependency and independent acceptance gate
+for each v2 item. Proposed Insert/path-copy content is already implemented;
+remaining approval is not mislabeled as missing code. Folder workspaces, multi-file
+search, watchers, extra codecs, undefined View/Help actions, merge tooling, Linux
+and updater work remain deliberately gated, not silently shipped.
+The main spec records implemented defaults without declaring policy approval.
+CI remains disabled. Local Windows development installers exist, while signed
+cross-platform release sign-off and the explicitly listed platform/performance/
+license/security gates remain incomplete. Final checks and repository sync are
+recorded by the completion response; see release-preparation.md for artifact evidence.
+
+Final local package gate: 60 frontend tests, 12 Rust tests, security-config and
+packaging Node tests, frontend build and Windows NSIS/MSI builds pass. npm audit
+is clean; the five documented Cargo warnings remain. Final production-preview
+DOM events verified worker search, Replace All + single Undo and a 24px status
+bar with no document overflow at 640x400. The native Windows dev window launched
+with the expected title and no reported startup error. These are smoke checks,
+not the remaining clean-machine, physical-input, macOS or release certifications.

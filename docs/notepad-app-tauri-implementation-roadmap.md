@@ -3,7 +3,8 @@
 **Companion to:** `notepad-app-tauri-technical-spec.md`
 **Purpose:** Ordered build scenarios so development proceeds incrementally; each phase ends in a testable, demoable milestone.
 
-**Implementation tracking:** Scenarios 0-7 have sequential implementation commits.
+**Implementation tracking:** Scenarios 0-27 have sequential implementation commits;
+Scenario 28 records independently gated backlog work, not unapproved v2 features.
 See [implementation-progress.md](implementation-progress.md) for local evidence,
 provisional spike outcomes and uncompleted cross-platform/release QA gates.
 CI is intentionally not enabled.
@@ -334,7 +335,7 @@ Convention used throughout: every user action is a **command id** in the fronten
 
 ## Phase F — Platform polish
 
-*(Replaces Flutter Scenarios 22/23. Menus are already native and wired; this phase is styling and platform conventions.)*
+_(Replaces Flutter Scenarios 22/23. Menus are already native and wired; this phase is styling and platform conventions.)_
 
 ### Scenario 22 — Windows polish
 
@@ -377,7 +378,7 @@ Convention used throughout: every user action is a **command id** in the fronten
 **Depends on:** Scenario 24.
 **Done when:** No visible input lag at 5 MB, cold start target met (or gap documented), compare never blocks the UI.
 
-### Scenario 26 — Column-mode selection *(recommended; effort small–medium)*
+### Scenario 26 — Column-mode selection _(recommended; effort small–medium)_
 
 **Status:** Re-opened. It was descoped in the Flutter plan because `TextField` could not model it; CodeMirror can.
 
@@ -388,12 +389,17 @@ Convention used throughout: every user action is a **command id** in the fronten
 **Depends on:** Scenario 12 (shares Begin/End Select infrastructure). **⚠ Q9.**
 **Done when:** A rectangular region across multiple lines can be selected by mouse and keyboard and edited simultaneously; or the item is formally returned to the backlog.
 
-### Scenario 27 — Packaging & distribution *(new)*
+### Scenario 27 — Packaging & distribution _(new)_
+
+**Current status:** Local packaging preparation and unsigned Windows NSIS/MSI
+builds are implemented. Signed/notarized production distribution is **blocked**
+by credentials, macOS validation, license review and the deliberately disabled
+CI-only release process. See [release-preparation.md](release-preparation.md).
 
 - Windows installer (NSIS/MSI), WebView2 bootstrapper handling, code signing.
 - macOS `.dmg`, signing and **notarization**.
 - Version flows from one place (`tauri.conf.json`) into About, installers, and release notes.
-- CI: build matrix for both OSes; run `cargo test` and `vitest`. (E2E driver is not available on macOS; keep a manual QA checklist for macOS.)
+- CI: deferred by explicit user instruction; local test/audit/package runners are available. A future authorized build matrix is required for the production release policy. (E2E driver is not available on macOS; keep a manual QA checklist for macOS.)
 - Optional: auto-update (Q31).
 
 **Depends on:** Scenario 25.
@@ -405,52 +411,67 @@ Convention used throughout: every user action is a **command id** in the fronten
 
 ### Scenario 28 — Backlog
 
-- Open Folder as Workspace… (file-tree panel) — Q5.
-- Find in Files… (depends on above) — Q12.
-- External-change detection with reload prompt (`notify`) — v1.1 candidate.
-- Final contents for Insert ▸ and Copy to Clipboard ▸ if not built in Scenario 12 — Q8.
-- Character sets beyond `encoding_rs` (UTF-32, OEM pages) — Q10.
-- View and Help menu contents — Q26.
-- Merge/accept-change tooling for Compare.
-- Linux build (Tauri supports it; mostly menu/QA work) — Q4.
-- Auto-update — Q31.
+**Status:** tracked below. These are deliberately not represented as implemented
+v1 features. Each item requires its own authorized scenario, tests and push.
 
-**Done when:** each item is individually shippable; several need a stakeholder decision first.
+| Item | Decision/Dependency | Independent Acceptance Gate |
+| --- | --- | --- |
+| Folder workspace/tree | Q5; Rust-only bounded traversal, symlink policy | Open a chosen folder, navigate files without granting frontend fs access; huge/cyclic trees stay bounded |
+| Find in Files | Q12; folder workspace and worker search | Search only authorized roots with cancellation, limits and stable file results; no silent cross-file writes |
+| External-change watcher | v1.1; decide notify/event policy | Changes prompt non-destructively; never reload dirty text automatically; retain existing pre-save conflict guard |
+| Insert/path-copy final approval | Q8; proposed date/time and path commands already built in Scenario 12 | Owner accepts current contents or specifies replacements; do not add speculative menu entries |
+| UTF-32/additional OEM codecs | Q10; reviewed decoder/encoder | Lossless fixtures and malformed-input tests; unsupported codecs never silently reinterpret/save |
+| View/Help contents | Q26 | Owner defines useful actions; register IDs, shortcuts and accessibility tests before adding menus |
+| Compare merge/accept | Read-only snapshot Compare is implemented | Explicit source-write/undo/conflict design and tests; no implicit mutation of compared files |
+| Linux | Q4; GTK/WebKit and audit-warning review | Native build/install, menus/shortcuts/clipboard/print/recovery and accessibility pass on supported distros |
+| Auto-update | Q31; signing/hosting/key custody and release authorization | Signed HTTPS updates reject tampering/downgrades; no updater until policy approval |
+
+**Tracking done when:** every deferred item has a decision/dependency and a
+testable acceptance gate. **Feature done when:** that item's own authorized work
+ships and passes its gates. Backlog tracking is not a claim that v2 has shipped.
+
+## Verification Status
+
+- Local implementation/test milestones exist for Scenarios 0-26 and packaging preparation.
+- Native macOS, physical printing/clipboard/Alt-drag, screen readers, DPI/Snap and crash/relaunch QA remain open in [platform-qa.md](platform-qa.md).
+- Native cold-start/full-memory performance targets remain unverified; state-only timings are documented, not substituted for them.
+- Signing/notarization, clean-machine install, license/security review and CI-only production artifacts block release sign-off.
+- CI remains disabled; sequential commits use `[skip ci]`.
 
 ---
 
 ## Summary table
 
-| # | Scenario | Depends on |
-| --- | --- | --- |
-| 0 | Feasibility spikes | — |
-| 1 | Scaffold & window | 0 |
-| 2 | Native menu infrastructure | 1 |
-| 3 | Single-document editor | 1, 2 |
-| 4 | Core file operations | 3 |
-| 5 | Clipboard toolbar | 3 |
-| 6 | Multiple tabs | 4, 5 |
-| 7 | Unsaved-changes handling | 6 |
-| 8 | Extended file operations | 4, 7 |
-| 9 | Open/Save any file type | 4, 8 |
-| 10 | Print | 0, 4 |
-| 11 | Encoding menu | 8 |
-| 12 | Extended Edit menu | 5 |
-| 13 | Format menu | 3 |
-| 14 | Search engine & incremental search | 6 |
-| 15 | Find and Replace dialog | 14 |
-| 16 | Compare Files | 6, 8 |
-| 17 | Sessions | 6, 8 |
-| 18 | Auto tab restore & drafts | 6, 17 |
-| 19 | Preferences: Theme | 1 |
-| 20 | Preferences: Keyboard Shortcuts | 4, 5, 8, 11, 12, 15 |
-| 21 | About | 2 |
-| 22 | Windows polish | 1–21 |
-| 23 | macOS polish | 1–21 |
-| 24 | Status bar & accessibility | 22, 23 |
-| 25 | Performance & large files | 24 |
-| 26 | Column-mode selection (recommended) | 12 |
-| 27 | Packaging & distribution | 25 |
-| 28 | Backlog (v2) | 25–27 |
+| #   | Scenario                            | Depends on          |
+| --- | ----------------------------------- | ------------------- |
+| 0   | Feasibility spikes                  | —                   |
+| 1   | Scaffold & window                   | 0                   |
+| 2   | Native menu infrastructure          | 1                   |
+| 3   | Single-document editor              | 1, 2                |
+| 4   | Core file operations                | 3                   |
+| 5   | Clipboard toolbar                   | 3                   |
+| 6   | Multiple tabs                       | 4, 5                |
+| 7   | Unsaved-changes handling            | 6                   |
+| 8   | Extended file operations            | 4, 7                |
+| 9   | Open/Save any file type             | 4, 8                |
+| 10  | Print                               | 0, 4                |
+| 11  | Encoding menu                       | 8                   |
+| 12  | Extended Edit menu                  | 5                   |
+| 13  | Format menu                         | 3                   |
+| 14  | Search engine & incremental search  | 6                   |
+| 15  | Find and Replace dialog             | 14                  |
+| 16  | Compare Files                       | 6, 8                |
+| 17  | Sessions                            | 6, 8                |
+| 18  | Auto tab restore & drafts           | 6, 17               |
+| 19  | Preferences: Theme                  | 1                   |
+| 20  | Preferences: Keyboard Shortcuts     | 4, 5, 8, 11, 12, 15 |
+| 21  | About                               | 2                   |
+| 22  | Windows polish                      | 1–21                |
+| 23  | macOS polish                        | 1–21                |
+| 24  | Status bar & accessibility          | 22, 23              |
+| 25  | Performance & large files           | 24                  |
+| 26  | Column-mode selection (recommended) | 12                  |
+| 27  | Packaging & distribution            | 25                  |
+| 28  | Backlog (v2)                        | 25–27               |
 
 **Old → new numbering:** Flutter 1→1, 2→2, 3→3, 4→4, 5→5, 6→6, 7→7, 8→8, 9→9, 10→10, 11→11, 12→12, 13→13, 14→14 (now includes the search engine), 15→15, 16→16, 17→17, 18→18, 19→19, 20→20, 21→21, **22/23 (chrome) → 22/23 (polish only, menus no longer deferred)**, 24→24, 25→25, 26→26 (re-opened), 27 (backlog)→28. **New:** 0 (spikes) and 27 (packaging).
