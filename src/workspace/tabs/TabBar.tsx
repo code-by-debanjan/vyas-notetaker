@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { commands } from "../../commands/registry";
 import { useDocuments } from "../../state/documents";
-import { reportError } from "../../state/ui";
+import { reportError, useUI } from "../../state/ui";
 import { isMac } from "../../platform/ipc";
 
 export function safeName(name: string) {
@@ -11,11 +11,16 @@ export function safeName(name: string) {
 }
 export function middleName(name: string) {
   const safe = safeName(name);
-  return safe.length <= 28 ? safe : `${safe.slice(0, 15)}...${safe.slice(-10)}`;
+  if (safe.length <= 28) return safe;
+  const split = safe.lastIndexOf(".");
+  const extension = split > 0 ? safe.slice(split) : "";
+  const ending = extension.length > 10 ? extension : safe.slice(-10);
+  return `${safe.slice(0, Math.max(1, 25 - ending.length))}...${ending}`;
 }
 export function TabBar() {
   const documents = useDocuments(state => state.documents);
   const activeId = useDocuments(state => state.activeId);
+  useUI(state => state.busy);
   const strip = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
@@ -31,6 +36,9 @@ export function TabBar() {
         className={`tab ${document.id === activeId ? "active" : ""} ${dropBefore === document.id ? "drop-before" : ""} ${dragging === document.id ? "dragging" : ""}`}
         onClick={() => activate(document.id)}
         onKeyDown={event => {
+          if (event.altKey && event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+            event.preventDefault(); void commands.run(event.key === "ArrowLeft" ? "tab.moveLeft" : "tab.moveRight").catch(reportError); return;
+          }
           if (!["ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "].includes(event.key)) return;
           event.preventDefault();
           const next = event.key === "Home" ? 0 : event.key === "End" ? documents.length - 1 :
@@ -47,7 +55,7 @@ export function TabBar() {
           setDragging(null); setDropBefore(null);
         }} onDragEnd={() => { setDragging(null); setDropBefore(null); }}>
         <bdi dir="ltr" className="tab-name">{middleName(document.name)}</bdi>
-        <button tabIndex={-1} className="tab-close" aria-label={`Close ${safeName(document.name)}`} title={`Close (${isMac ? "Cmd" : "Ctrl"}+W)`}
+        <button tabIndex={-1} disabled={!commands.enabled("file.close")} className="tab-close" aria-label={`Close ${safeName(document.name)}`} title={`Close (${isMac ? "Cmd" : "Ctrl"}+W)`}
           onClick={event => { event.stopPropagation(); void commands.run("file.close", document.id).catch(reportError); }}>
           {document.isDirty && <span className="dirty-dot" aria-hidden="true" />}
           <X size={14} aria-hidden="true" className={document.isDirty ? "dirty-close-icon" : ""} />
@@ -57,6 +65,6 @@ export function TabBar() {
         void commands.run("tab.reorder", { id: event.dataTransfer.getData("text/plain"), before: null }); setDragging(null); setDropBefore(null);
       }} />
     </div>
-    <button className="new-tab" aria-label="New Tab" title={`New Tab (${isMac ? "Cmd" : "Ctrl"}+T)`} onClick={() => { void commands.run("tab.new").catch(reportError); }}><Plus size={16} /></button>
+    <button className="new-tab" disabled={!commands.enabled("tab.new")} aria-label="New Tab" title={`New Tab (${isMac ? "Cmd" : "Ctrl"}+T)`} onClick={() => { void commands.run("tab.new").catch(reportError); }}><Plus size={16} /></button>
   </div>;
 }

@@ -53,6 +53,8 @@
   "tab.previous": { "label": "Previous Tab", "win": "Ctrl+Shift+Tab", "mac": "Cmd+Shift+[", "secondary": ["Ctrl+Shift+Tab"], "frontendLocal": true },
   "tab.activate": { "label": "Activate Tab", "win": null, "mac": null, "secondary": [] },
   "tab.reorder": { "label": "Reorder Tab", "win": null, "mac": null, "secondary": [] },
+  "tab.moveLeft": { "label": "Move Tab Left (tab focus)", "win": "Alt+Shift+ArrowLeft", "mac": "Alt+Shift+ArrowLeft", "secondary": [], "tabLocal": true },
+  "tab.moveRight": { "label": "Move Tab Right (tab focus)", "win": "Alt+Shift+ArrowRight", "mac": "Alt+Shift+ArrowRight", "secondary": [], "tabLocal": true },
   "format.wordWrap": { "label": "Word Wrap", "win": null, "mac": null, "secondary": [] },
   "format.increaseFont": { "label": "Increase Font", "win": "Ctrl+=", "mac": "Cmd+=", "secondary": [] },
   "format.decreaseFont": { "label": "Decrease Font", "win": "Ctrl+-", "mac": "Cmd+-", "secondary": [] },

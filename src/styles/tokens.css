@@ -74,6 +74,7 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .discard-left { margin-right: auto; }
 .banner { margin: 0; padding: 8px 12px; background: var(--surface); color: var(--danger); }
 .toolbar { display: flex; align-items: center; flex: 0 0 40px; gap: 8px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.toolbar { min-width: 0; }
 .tool-group { display: flex; gap: 4px; align-items: center; }
 .windows .tool-group + .tool-group { border-left: 1px solid var(--border); padding-left: 8px; }
 .tool-target { position: relative; display: inline-flex; }
@@ -143,6 +144,7 @@ dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var
 .tab-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; unicode-bidi: isolate; }
 .tab-close, .new-tab { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; border-radius: var(--radius-sm); }
 .tab-close:hover, .new-tab:hover { background: var(--surface-hover); }
+.tab-close:disabled:hover, .new-tab:disabled:hover { background: transparent; }
 .dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dirty-dot); }
 .dirty-close-icon { display: none; }
 .tab:hover .dirty-dot, .tab:focus-within .dirty-dot { display: none; }

@@ -294,3 +294,12 @@ macOS uses native AboutMetadata in the app menu. Copyright is copied exactly
 from the repository license rather than invented. Escape/Close return focus.
 Phase E gate: 46 frontend tests, production build, native compile and security
 test pass; macOS About panel remains unexecuted on this Windows host.
+
+## Scenario 22 - Windows polish
+
+Native decorations/Snap ownership stay intact. Tab controls now reflect busy
+state, keyboard reorder works from tab focus and shortened names preserve long
+extensions with escaped bidi/control characters. A fresh production preview
+passed DOM bounds at 1200/800/640px, label collapse and a real worker search.
+Platform tests and frontend build pass. The manual DPI/Snap/visual acceptance
+gates are in platform-qa.md; unavailable mockups prevent pixel-match sign-off.

@@ -13,6 +13,15 @@ export function setupTabCommands() {
   };
   commands.register("tab.next", { run: () => cycle(1), enabled: () => available() && useDocuments.getState().documents.length > 1 });
   commands.register("tab.previous", { run: () => cycle(-1), enabled: () => available() && useDocuments.getState().documents.length > 1 });
+  for (const [id, direction] of [["tab.moveLeft", -1], ["tab.moveRight", 1]] as const) commands.register(id, {
+    enabled: () => available() && useDocuments.getState().documents.length > 1,
+    run: () => {
+      const { documents, activeId } = useDocuments.getState();
+      const index = documents.findIndex(document => document.id === activeId);
+      if (index + direction < 0 || index + direction >= documents.length) return;
+      useDocuments.getState().reorder(activeId!, direction < 0 ? documents[index - 1].id : documents[index + 2]?.id ?? null);
+    },
+  });
   commands.register("tab.reorder", { run: argument => {
     if (!argument || typeof argument !== "object" || !("id" in argument) || !("before" in argument)) return;
     if (typeof argument.id === "string" && (typeof argument.before === "string" || argument.before === null)) {
