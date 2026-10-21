@@ -1,0 +1,63 @@
+:root {
+  font-family: system-ui, "Segoe UI Variable", "Segoe UI", -apple-system, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f4f6;
+  --surface-raised: #ffffff;
+  --surface-hover: #e5e7eb;
+  --border: #d1d5db;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --text-disabled: #9ca3af;
+  --accent: #2563eb;
+  --accent-contrast: #ffffff;
+  --selection: rgba(37, 99, 235, .25);
+  --danger: #b91c1c;
+  --dirty-dot: #b45309;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, .2);
+  --editor-font: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  color: var(--text);
+  background: var(--bg);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1e1e1e;
+  --surface: #252526;
+  --surface-raised: #2d2d30;
+  --surface-hover: #37373d;
+  --border: #3f3f46;
+  --text: #e5e7eb;
+  --text-muted: #a1a1aa;
+  --text-disabled: #6b7280;
+  --accent: #60a5fa;
+  --accent-contrast: #0b1220;
+  --selection: rgba(96, 165, 250, .30);
+  --danger: #f87171;
+  --dirty-dot: #fbbf24;
+  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, .5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #1e1e1e; --surface: #252526; --surface-raised: #2d2d30;
+    --surface-hover: #37373d; --border: #3f3f46; --text: #e5e7eb;
+    --text-muted: #a1a1aa; --text-disabled: #6b7280; --accent: #60a5fa;
+    --accent-contrast: #0b1220; --selection: rgba(96, 165, 250, .30);
+    --danger: #f87171; --dirty-dot: #fbbf24;
+    --shadow-dialog: 0 8px 24px rgba(0, 0, 0, .5);
+  }
+}
+* { box-sizing: border-box; letter-spacing: 0; }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; color: var(--text-disabled); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.workspace { height: 100%; background: var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

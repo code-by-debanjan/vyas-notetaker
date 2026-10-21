@@ -28,3 +28,18 @@ Dependencies: CodeMirror (MIT) supplies proven editor/history/virtualization;
 Tauri and its official plugins (MIT/Apache-2.0) supply the native host.
 Scaffolding uses the current React 19/TypeScript/Vite template rather than
 downgrading to the spec's illustrative React 18 version.
+
+## Scenario 1 - scaffold and window
+
+Root app scaffold builds (`npm run build`, `cargo check`). Native decorated
+1000x700 window, 640x400 minimum, OS theme follow, official window-state plugin,
+single-instance focus, bundled Vyas icons, strict release CSP, frozen prototype,
+external navigation/popup rejection and main-only capabilities. No fs/shell or
+direct opener permissions. Local security test passes. Dialog/clipboard/OS
+plugins are installed for Phase A; no speculative permissions for future features.
+
+Baseline frontend: 220.10 kB JS / 68.87 kB gzip, 1.85 kB CSS (production build).
+Native installer size, full process-tree idle memory and cold-start-to-paint
+measurements remain pending; debug build timings are not release baselines.
+Window position/size persistence and macOS launch require interactive QA.
+Icons reuse the existing Vyas Flutter artwork, not the scaffold Tauri logo.
