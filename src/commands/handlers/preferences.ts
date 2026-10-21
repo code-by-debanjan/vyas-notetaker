@@ -1,0 +1,19 @@
+import { commands } from "../registry";
+import { useUI } from "../../state/ui";
+import { useSettings } from "../../state/settings";
+import { useDocuments } from "../../state/documents";
+import { ensureHydrated, flushRecovery } from "../../platform/recovery";
+import { flushSettings } from "../../platform/settings";
+import { withFileOperation } from "./file";
+export function setupPreferencesCommands() {
+  commands.register("app.preferences", { run: () => useUI.setState({ preferences: "theme" }) });
+  commands.register("preferences.close", { run: () => useUI.setState({ preferences: null }) });
+  commands.register("preferences.theme", { run: value => {
+    if (value === "system" || value === "light" || value === "dark") useSettings.setState({ theme: value });
+  } });
+  commands.register("preferences.drafts", { enabled: () => !useUI.getState().busy, run: value => withFileOperation(async () => {
+    if (typeof value !== "boolean") return;
+    if (!value) for (const document of useDocuments.getState().documents) await ensureHydrated(document.id);
+    useSettings.setState({ draftCaching: value }); await flushRecovery(); await flushSettings();
+  }) });
+}

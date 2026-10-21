@@ -267,3 +267,13 @@ validated queue and only open tabs. Draft caching defaults on, with the preferen
 control added in Scenario 19; plaintext is not encryption.
 Recovery packet/hydration/lifecycle tests, 12 Rust tests, build and security gate
 pass. Real forced-termination/relaunch and native OS-event QA remain open.
+
+## Scenario 19 - Theme preferences
+
+System/Light/Dark apply CSS tokens, form/scrollbar color-scheme and native window
+theme live; System removes the override and follows OS media/theme behavior.
+Preferences persist atomically and approved quit flushes pending settings.
+Plaintext draft caching can be disabled only after pending content hydrates;
+recovery cleanup completes without discarding in-memory edits. The native menu
+keeps OS coloring, including any accepted Windows light-menu limitation. Theme/
+close/recovery tests, frontend build and native menu compile pass.

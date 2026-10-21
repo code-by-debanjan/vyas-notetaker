@@ -22,6 +22,7 @@ import { ComparePicker } from "./compare/ComparePicker";
 import { CompareView } from "./compare/CompareView";
 import { installRecovery } from "./platform/recovery";
 import { installFileInputs } from "./platform/inputs";
+import { PreferencesDialog } from "./preferences/PreferencesDialog";
 
 setupCommands();
 export default function App() {
@@ -58,5 +59,6 @@ export default function App() {
     <TextPrompt />
     <FindReplaceDialog />
     <ComparePicker />
+    <PreferencesDialog />
   </main>;
 }

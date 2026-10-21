@@ -88,3 +88,4 @@ export const persistWorkspace = (packet: Uint8Array) => native ? invoke<void>("p
 export async function readDraft(id: string) { requireNative(); return new TextDecoder("utf-8", { fatal: true }).decode(await invoke<ArrayBuffer>("read_draft", { id })); }
 export const takePendingFiles = () => native ? invoke<string[]>("take_pending_files") : Promise.resolve([]);
 export const onOpenFiles = (receive: () => void) => native ? listen("app://open-files", receive) : Promise.resolve(() => {});
+export const setWindowTheme = (theme: "light" | "dark" | null) => native ? getCurrentWindow().setTheme(theme) : Promise.resolve();

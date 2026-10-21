@@ -107,6 +107,7 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .find-replace footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .search-error { color: var(--danger); overflow-wrap: anywhere; }
 .option-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.option-row input { width: 16px; height: 16px; flex: 0 0 16px; padding: 0; }
 dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var(--text); border: 1px solid var(--border); margin: 8px 0; }
 .compare-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .compare-workspace header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; background: var(--surface); }

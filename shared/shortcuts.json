@@ -64,5 +64,8 @@
   "compare.close": { "label": "Close Comparison", "win": null, "mac": null, "secondary": [] },
   "compare.next": { "label": "Next Change", "win": null, "mac": null, "secondary": [] },
   "compare.previous": { "label": "Previous Change", "win": null, "mac": null, "secondary": [] },
-  "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] }
+  "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] },
+  "preferences.close": { "label": "Close Preferences", "win": null, "mac": null, "secondary": [] },
+  "preferences.theme": { "label": "Choose Theme", "win": null, "mac": null, "secondary": [] },
+  "preferences.drafts": { "label": "Cache Drafts", "win": null, "mac": null, "secondary": [] }
 }

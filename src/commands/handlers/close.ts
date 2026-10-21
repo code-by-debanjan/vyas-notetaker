@@ -6,6 +6,7 @@ import { completeClose } from "../../platform/ipc";
 import { commands } from "../registry";
 import { useUI } from "../../state/ui";
 import { ensureHydrated, flushRecovery } from "../../platform/recovery";
+import { flushSettings } from "../../platform/settings";
 
 export async function approveClose(ids: string[], ask: (name: string) => Promise<Decision> = requestUnsaved,
   save: () => Promise<boolean> = saveDocument): Promise<boolean> {
@@ -39,6 +40,7 @@ export function setupCloseCommands() {
     const ids = useDocuments.getState().documents.map(document => document.id);
     if (!(await approveClose(ids))) return false;
     await flushRecovery(new Set(useDocuments.getState().documents.filter(document => document.isDirty).map(document => document.id)));
+    await flushSettings();
     await completeClose();
     return true;
   }), enabled: () => !useUI.getState().busy });
