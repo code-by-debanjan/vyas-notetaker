@@ -188,3 +188,11 @@ macOS uses the proposed Windows-1252 fallback. Unrepresentable conversions are
 refused before changing state. Encoding dirtiness survives text/selection history.
 Six Rust tests, focused conversion tests, native compile and frontend build pass.
 UTF-32 and additional OEM pages remain backlog; macOS ANSI policy is provisional.
+
+## Scenario 12 - extended Edit
+
+Delete, Select All and per-document Begin/End Select use CodeMirror transactions.
+Primary/secondary editing keys derive from shared definitions without native
+double-binding. Date/time insertion and path/name/directory copy implement the
+spec's proposed Q8 contents; path copies disable on untitled documents. Focused
+selection/clipboard tests, frontend build and native menu compile pass.

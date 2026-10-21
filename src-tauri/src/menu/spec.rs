@@ -38,6 +38,11 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let copy = item("edit.copy", "Copy", false)?;
     let paste = item("edit.paste", "Paste", false)?;
     let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).separator().item(&cut).item(&copy).item(&paste).build()?;
+    for (id, label) in [("edit.delete", "Delete"), ("edit.selectAll", "Select All"), ("edit.beginEnd", "Begin/End Select")] { edit.append(&item(id, label, false)?)?; }
+    let insert = SubmenuBuilder::new(app, "Insert").item(&item("edit.insertShort", "Date/Time (short)", false)?).item(&item("edit.insertLong", "Date/Time (long)", false)?).build()?;
+    let copy_path = SubmenuBuilder::new(app, "Copy to Clipboard").build()?;
+    for (id, label) in [("edit.copyPath", "Full Path"), ("edit.copyName", "File Name"), ("edit.copyDirectory", "Directory Path")] { copy_path.append(&item(id, label, false)?)?; }
+    edit.append(&insert)?; edit.append(&copy_path)?;
     let file = SubmenuBuilder::new(app, "File").item(&new).item(&new_tab).item(&open).separator().item(&save).item(&save_as).separator().item(&close).item(&next_tab).item(&previous_tab).build()?;
     for (id, label) in [
         ("file.reveal", "Open Containing Folder"), ("file.openDefault", "Open in Default Viewer"),

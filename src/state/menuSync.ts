@@ -8,6 +8,7 @@ import { encodings } from "../commands/handlers/encoding";
 
 export function deriveMenuState() {
   return [
+    ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...encodings.flatMap(option => ["set", "convert"].map(mode => ({
       id: `encoding.${mode}.${option.id}`, enabled: !useUI.getState().busy && !!useDocuments.getState().document,
       ...(mode === "set" ? { checked: option.id !== "ansi" && option.encoding === useDocuments.getState().document?.encoding && option.bom === useDocuments.getState().document?.bom } : {}),
