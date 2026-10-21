@@ -15,22 +15,61 @@ export function makeDocument(text = ""): Document {
     eol: "LF", hadErrors: false, scroll: { top: 0, left: 0 } };
 }
 type Documents = {
-  document: Document;
+  documents: Document[];
+  activeId: string | null;
+  document: Document | null;
   updateState: (state: EditorState) => void;
   reset: () => void;
-  markSaved: () => void;
   replace: (document: Document) => void;
   saved: (id: string, path: string, savedDoc: Text) => void;
+  add: (document?: Document) => void;
+  activate: (id: string) => void;
+  remove: (id: string) => void;
+  reorder: (id: string, before: string | null) => void;
+  setScroll: (id: string, top: number, left: number) => void;
 };
+const initial = makeDocument();
+function active(documents: Document[], activeId: string | null) {
+  const document = documents.find(item => item.id === activeId) ?? documents[0] ?? null;
+  return { documents, activeId: document?.id ?? null, document };
+}
 export const useDocuments = create<Documents>(set => ({
-  document: makeDocument(),
-  updateState: state => set(store => ({ document: { ...store.document, state,
-    isDirty: !state.doc.eq(store.document.savedDoc) } })),
-  reset: () => set({ document: makeDocument() }),
-  markSaved: () => set(store => ({ document: { ...store.document, savedDoc: store.document.state.doc, isDirty: false } })),
-  replace: document => set({ document }),
-  saved: (id, path, savedDoc) => set(store => store.document.id !== id ? store : ({ document: {
-    ...store.document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false,
-    isDirty: !store.document.state.doc.eq(savedDoc),
-  } })),
+  ...active([initial], initial.id),
+  updateState: state => set(store => {
+    if (!store.document) return store;
+    const updated = { ...store.document, state, isDirty: !state.doc.eq(store.document.savedDoc) };
+    return active(store.documents.map(document => document.id === updated.id ? updated : document), store.activeId);
+  }),
+  reset: () => set(() => { const document = makeDocument(); return active([document], document.id); }),
+  replace: document => set(store => active(store.documents.map(item => item.id === store.activeId ? document : item), document.id)),
+  saved: (id, path, savedDoc) => set(store => active(store.documents.map(document => document.id !== id ? document : {
+    ...document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false,
+    isDirty: !document.state.doc.eq(savedDoc),
+  }), store.activeId)),
+  add: (document = makeDocument()) => set(store => {
+    const existing = document.path && store.documents.find(item => item.path === document.path);
+    return existing ? active(store.documents, existing.id) : active([...store.documents, document], document.id);
+  }),
+  activate: id => set(store => store.documents.some(document => document.id === id) ? active(store.documents, id) : store),
+  remove: id => set(store => {
+    const index = store.documents.findIndex(document => document.id === id);
+    if (index < 0) return store;
+    const documents = store.documents.filter(document => document.id !== id);
+    return active(documents, store.activeId === id ? documents[Math.min(index, documents.length - 1)]?.id ?? null : store.activeId);
+  }),
+  reorder: (id, before) => set(store => {
+    const document = store.documents.find(item => item.id === id);
+    if (!document || id === before || (before !== null && !store.documents.some(item => item.id === before))) return store;
+    const documents = store.documents.filter(item => item.id !== id);
+    documents.splice(before === null ? documents.length : documents.findIndex(item => item.id === before), 0, document);
+    return active(documents, store.activeId);
+  }),
+  setScroll: (id, top, left) => set(store => active(store.documents.map(document => document.id !== id ? document : {
+    ...document, scroll: { top, left },
+  }), store.activeId)),
 }));
+export function currentDocument() {
+  const document = useDocuments.getState().document;
+  if (!document) throw new Error("No document is open.");
+  return document;
+}

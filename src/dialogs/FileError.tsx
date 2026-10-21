@@ -4,7 +4,7 @@ import { useDocuments } from "../state/documents";
 
 export function FileErrorDialog() {
   const error = useUI(state => state.error);
-  const name = useDocuments(state => state.document.name);
+  const name = useDocuments(state => state.document?.name);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!error) return;

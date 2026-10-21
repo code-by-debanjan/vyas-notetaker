@@ -9,21 +9,27 @@ import { reportError } from "./state/ui";
 import { useDocuments } from "./state/documents";
 import { Toolbar } from "./workspace/Toolbar";
 import { refreshClipboard } from "./state/clipboard";
+import { TabBar } from "./workspace/tabs/TabBar";
+import { installLocalShortcuts } from "./editor/keymap";
 
 setupCommands();
 export default function App() {
-  const decodeErrors = useDocuments(state => state.document.hadErrors);
+  const decodeErrors = useDocuments(state => state.document?.hadErrors);
+  const hasDocument = useDocuments(state => !!state.document);
   useEffect(() => {
     const unsubscribe = syncMenus(reportError);
     const listener = onMenuCommand(id => { void commands.run(id).catch(reportError); });
     const focus = onWindowFocus(() => { void refreshClipboard(); });
     void refreshClipboard();
-    return () => { unsubscribe(); void listener.then(stop => stop()); void focus.then(stop => stop()); };
+    const shortcuts = installLocalShortcuts();
+    return () => { unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); };
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />
+    <TabBar />
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
-    <EditorHost />
+    {hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /></section> :
+      <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
   </main>;
 }

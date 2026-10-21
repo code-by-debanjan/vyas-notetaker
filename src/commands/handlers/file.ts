@@ -10,6 +10,7 @@ export async function withFileOperation(action: () => Promise<unknown>) {
 }
 export async function saveDocument(saveAs = false): Promise<boolean> {
   const document = useDocuments.getState().document;
+  if (!document) return false;
   if (!saveAs && document.hadErrors) throw new Error("This file had decoding errors. Use Save As to a different file to keep the original bytes intact.");
   const path = saveAs || !document.path ? await chooseFilePath(true, document.name) : document.path;
   if (!path) return false;
@@ -20,15 +21,17 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
 }
 export function setupFileCommands() {
   const available = () => !useUI.getState().busy;
-  commands.register("file.new", { run: () => useDocuments.getState().reset(), enabled: available });
+  commands.register("file.new", { run: () => useDocuments.getState().add(), enabled: available });
   commands.register("file.open", { run: () => withFileOperation(async () => {
     const path = await chooseFilePath(false);
     if (!path) return;
+    const existing = useDocuments.getState().documents.find(document => document.path === path);
+    if (existing) { useDocuments.getState().activate(existing.id); return; }
     const { metadata, text } = await readFile(path);
     const document = makeDocument(text);
-    useDocuments.getState().replace({ ...document, ...metadata, name: path.split(/[\\/]/).pop()! });
+    useDocuments.getState().add({ ...document, ...metadata, name: path.split(/[\\/]/).pop()! });
   }), enabled: available });
   commands.register("file.save", { run: () => withFileOperation(() => saveDocument()),
-    enabled: () => available() && useDocuments.getState().document.isDirty });
-  commands.register("file.saveAs", { run: () => withFileOperation(() => saveDocument(true)), enabled: available });
+    enabled: () => available() && !!useDocuments.getState().document?.isDirty });
+  commands.register("file.saveAs", { run: () => withFileOperation(() => saveDocument(true)), enabled: () => available() && !!useDocuments.getState().document });
 }

@@ -106,3 +106,17 @@ disabled until the search scenarios. Nine frontend tests, native compile check
 and frontend build pass. Native Windows process was observed with title Vyas
 Notetaker (~31 MB host working set, excludes WebView2 processes, not a full idle
 baseline). Physical OS clipboard/menu/keyboard parity remains a manual QA gate.
+
+## Scenario 6 - multiple tabs
+
+Ordered documents + active ID share one EditorView. Each document retains its
+EditorState/history/selection and scroll offsets. New/Open append instead of
+replacing edits; opening the same canonical path activates its existing tab.
+Tabs support roving keyboard focus, horizontal scrolling, pinned Add, HTML5
+drag reorder and Ctrl+Tab/reverse cycles from shared shortcut definitions.
+Native file/tab menu state follows the active document. Long names shorten in
+the middle; bidi/control characters in names are escaped for safe display.
+Closing the final tab yields New/Open actions instead of an unlabeled blank area.
+Eleven frontend tests, frontend build, Rust compile and editor diagnostics pass.
+Pointer drag, real scroll restoration and platform shortcut remaps remain manual
+QA. Unsaved-close interception follows immediately in Scenario 7.
