@@ -277,3 +277,11 @@ Plaintext draft caching can be disabled only after pending content hydrates;
 recovery cleanup completes without discarding in-memory edits. The native menu
 keeps OS coloring, including any accepted Windows light-menu limitation. Theme/
 close/recovery tests, frontend build and native menu compile pass.
+
+## Scenario 20 - shortcut reference
+
+Preferences now includes a searchable read-only table grouped by command/menu
+family. OS primary and secondary bindings come directly from shared definitions,
+including generated encoding actions; macOS glyphs and Trash labels are adapted.
+A local test checks literal native-menu IDs have definitions. Reference/coverage
+tests, frontend build and native compile pass. No CI workflow is enabled.

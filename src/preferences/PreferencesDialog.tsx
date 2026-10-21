@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { commands } from "../commands/registry";
 import { reportError, useUI } from "../state/ui";
 import { useSettings } from "../state/settings";
+import { ShortcutsView } from "./ShortcutsView";
 export function PreferencesDialog() {
   const open = useUI(state => state.preferences);
   const busy = useUI(state => state.busy);
@@ -13,16 +14,20 @@ export function PreferencesDialog() {
     dialog.current?.showModal(); return () => { dialog.current?.close(); if (previous?.isConnected) previous.focus(); };
   }, [!!open]);
   if (!open) return null;
-  return <dialog ref={dialog} aria-labelledby="preferences-title" onCancel={event => { event.preventDefault(); void commands.run("preferences.close"); }}
+  return <dialog ref={dialog} className={open === "shortcuts" ? "preferences-wide" : ""} aria-labelledby="preferences-title" onCancel={event => { event.preventDefault(); void commands.run("preferences.close"); }}
     onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); void commands.run("preferences.close"); } }}>
     <h2 id="preferences-title">Preferences</h2>
-    <fieldset><legend>Theme</legend>
+    <div className="preferences-tabs" role="tablist" aria-label="Preferences sections">
+      <button role="tab" aria-selected={open === "theme"} onClick={() => { void commands.run("app.preferences"); }}>Theme</button>
+      <button role="tab" aria-selected={open === "shortcuts"} onClick={() => { void commands.run("preferences.shortcuts"); }}>Keyboard Shortcuts</button>
+    </div>
+    {open === "shortcuts" ? <ShortcutsView /> : <><fieldset><legend>Theme</legend>
       {(["system", "light", "dark"] as const).map(theme => <label className="option-row" key={theme}>
         <input type="radio" name="theme" checked={settings.theme === theme} onChange={() => { void commands.run("preferences.theme", theme); }} />
         {theme === "system" ? "System" : theme === "light" ? "Light" : "Dark"}
       </label>)}
     </fieldset>
-    <label className="option-row"><input type="checkbox" checked={settings.draftCaching} disabled={busy} onChange={event => { void commands.run("preferences.drafts", event.target.checked).catch(reportError); }} />Cache unsaved drafts (plaintext)</label>
+    <label className="option-row"><input type="checkbox" checked={settings.draftCaching} disabled={busy} onChange={event => { void commands.run("preferences.drafts", event.target.checked).catch(reportError); }} />Cache unsaved drafts (plaintext)</label></>}
     <footer><button onClick={() => { void commands.run("preferences.close"); }}>Close</button></footer>
   </dialog>;
 }

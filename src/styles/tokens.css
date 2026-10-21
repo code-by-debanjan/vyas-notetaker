@@ -108,6 +108,16 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .search-error { color: var(--danger); overflow-wrap: anywhere; }
 .option-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 .option-row input { width: 16px; height: 16px; flex: 0 0 16px; padding: 0; }
+.preferences-wide { width: min(700px, calc(100% - 32px)); }
+.preferences-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.preferences-tabs button[aria-selected="true"] { color: var(--accent-contrast); background: var(--accent); }
+.shortcut-view input { width: 100%; }
+.shortcut-table { max-height: min(420px, 50vh); overflow: auto; margin-top: 12px; }
+.shortcut-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.shortcut-table th, .shortcut-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.shortcut-table thead { position: sticky; top: 0; background: var(--surface-raised); }
+.shortcut-table tbody th { font-weight: 400; }
+.shortcut-table kbd { display: inline-block; font: inherit; margin-right: 8px; white-space: nowrap; }
 dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var(--text); border: 1px solid var(--border); margin: 8px 0; }
 .compare-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .compare-workspace header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; background: var(--surface); }

@@ -67,5 +67,6 @@
   "app.preferences": { "label": "Preferences...", "win": null, "mac": "Cmd+,", "secondary": [] },
   "preferences.close": { "label": "Close Preferences", "win": null, "mac": null, "secondary": [] },
   "preferences.theme": { "label": "Choose Theme", "win": null, "mac": null, "secondary": [] },
+  "preferences.shortcuts": { "label": "Keyboard Shortcuts...", "win": null, "mac": null, "secondary": [] },
   "preferences.drafts": { "label": "Cache Drafts", "win": null, "mac": null, "secondary": [] }
 }

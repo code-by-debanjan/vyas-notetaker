@@ -7,6 +7,7 @@ import { flushSettings } from "../../platform/settings";
 import { withFileOperation } from "./file";
 export function setupPreferencesCommands() {
   commands.register("app.preferences", { run: () => useUI.setState({ preferences: "theme" }) });
+  commands.register("preferences.shortcuts", { run: () => useUI.setState({ preferences: "shortcuts" }) });
   commands.register("preferences.close", { run: () => useUI.setState({ preferences: null }) });
   commands.register("preferences.theme", { run: value => {
     if (value === "system" || value === "light" || value === "dark") useSettings.setState({ theme: value });

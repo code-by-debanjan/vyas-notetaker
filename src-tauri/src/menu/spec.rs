@@ -64,7 +64,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
     let tools = SubmenuBuilder::new(app, "Tools").item(&item("tools.compare", "Compare Files...", true)?).build()?;
     #[cfg(not(target_os = "macos"))]
-    let preferences = SubmenuBuilder::new(app, "Preferences").item(&item("app.preferences", "Theme...", true)?).build()?;
+    let preferences = SubmenuBuilder::new(app, "Preferences").item(&item("app.preferences", "Theme...", true)?).item(&item("preferences.shortcuts", "Keyboard Shortcuts...", true)?).build()?;
     let search = SubmenuBuilder::new(app, "Search").build()?;
     for (id, label) in [("search.incremental", "Incremental Search"), ("search.next", "Find Next"), ("search.previous", "Find Previous")] { search.append(&item(id, label, false)?)?; }
     for (id, label) in [("search.find", "Find..."), ("search.replace", "Replace..."), ("search.selectNext", "Select and Find Next"), ("search.selectPrevious", "Select and Find Previous"), ("search.volatileNext", "Find Volatile Next"), ("search.volatilePrevious", "Find Volatile Previous")] { search.append(&item(id, label, false)?)?; }
