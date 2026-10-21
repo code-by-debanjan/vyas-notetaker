@@ -42,9 +42,9 @@ export async function chooseFilePath(save: boolean, suggested?: string) {
   requireNative();
   return invoke<string | null>("choose_file_path", { save, suggested });
 }
-export async function readFile(path: string) {
+export async function readFile(path: string, encoding?: string, bom?: boolean) {
   requireNative();
-  return decodePacket(await invoke<ArrayBuffer>("read_file", { path }));
+  return decodePacket(await invoke<ArrayBuffer>("read_file", { path, encoding, bom }));
 }
 export async function writeFile(metadata: FileMetadata, text: string) {
   requireNative();
@@ -64,4 +64,7 @@ export async function fileAction(path: string, action: "rename" | "trash" | "rev
 export async function printCurrentView() {
   if (native && isMac) await invoke<void>("print_webview");
   else window.print();
+}
+export async function checkEncoding(metadata: FileMetadata, text: string) {
+  requireNative(); return invoke<string>("check_encoding", encodePacket(metadata, text));
 }

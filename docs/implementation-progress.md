@@ -177,3 +177,14 @@ Print Now intentionally opens the same dialog per the provisional S5 decision;
 no shell helpers or silent printing are exposed. Literal hostile-text/cleanup test,
 frontend build and native compile pass. Printer output, pagination and macOS
 dialog behavior remain manual QA; Q7 still needs owner acceptance.
+
+## Scenario 11 - encoding menu
+
+Set As rereads granted disk bytes after dirty-document approval; Convert To keeps
+text and changes only target metadata. Untitled documents set their save encoding.
+A shared 40-entry catalog drives grouped native check items and command metadata.
+Rust resolves Windows ANSI with GetACP (one isolated no-pointer unsafe call);
+macOS uses the proposed Windows-1252 fallback. Unrepresentable conversions are
+refused before changing state. Encoding dirtiness survives text/selection history.
+Six Rust tests, focused conversion tests, native compile and frontend build pass.
+UTF-32 and additional OEM pages remain backlog; macOS ANSI policy is provisional.

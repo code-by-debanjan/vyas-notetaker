@@ -7,6 +7,7 @@ export type Document = {
   id: string; name: string; path: string | null; state: EditorState;
   savedDoc: Text; isDirty: boolean; encoding: string; bom: boolean;
   eol: "LF" | "CRLF" | "CR"; hadErrors: boolean; scroll: { top: number; left: number };
+  metadataDirty?: boolean;
 };
 let untitled = 0;
 export function makeDocument(text = ""): Document {
@@ -40,13 +41,13 @@ export const useDocuments = create<Documents>(set => ({
   patch: (id, patch) => set(store => active(store.documents.map(document => document.id === id ? { ...document, ...patch, id: document.id } : document), store.activeId)),
   updateState: state => set(store => {
     if (!store.document) return store;
-    const updated = { ...store.document, state, isDirty: !state.doc.eq(store.document.savedDoc) };
+    const updated = { ...store.document, state, isDirty: !!store.document.metadataDirty || !state.doc.eq(store.document.savedDoc) };
     return active(store.documents.map(document => document.id === updated.id ? updated : document), store.activeId);
   }),
   reset: () => set(() => { const document = makeDocument(); return active([document], document.id); }),
   replace: document => set(store => active(store.documents.map(item => item.id === store.activeId ? document : item), document.id)),
   saved: (id, path, savedDoc) => set(store => active(store.documents.map(document => document.id !== id ? document : {
-    ...document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false,
+    ...document, path, name: path.split(/[\\/]/).pop()!, savedDoc, hadErrors: false, metadataDirty: false,
     isDirty: !document.state.doc.eq(savedDoc),
   }), store.activeId)),
   add: (document = makeDocument()) => set(store => {

@@ -125,6 +125,32 @@ pub fn encode(text: &str, encoding: &str, bom: bool, ending: &str) -> Result<Vec
     }
     Ok(bytes)
 }
+fn resolve_encoding(label: &str) -> Result<&'static Encoding, AppError> {
+    if label != "ansi" { return Encoding::for_label(label.as_bytes()).ok_or_else(|| invalid("Unknown encoding.")); }
+    #[cfg(windows)]
+    let label = {
+        // GetACP has no pointer arguments or ownership requirements.
+        let code = unsafe { windows_sys::Win32::Globalization::GetACP() };
+        match code { 65001 => "utf-8".to_string(), 932 => "shift_jis".into(), 936 => "gbk".into(), 949 => "euc-kr".into(), 950 => "big5".into(), _ => format!("windows-{code}") }
+    };
+    #[cfg(not(windows))]
+    let label = "windows-1252";
+    Encoding::for_label(label.as_bytes()).ok_or_else(|| invalid("The system ANSI code page is not supported."))
+}
+#[tauri::command]
+pub async fn check_encoding(request: Request<'_>) -> Result<String, AppError> {
+    let InvokeBody::Raw(body) = request.body() else { return Err(invalid("Expected a binary encoding request.")); };
+    if body.len() < 4 || body.len() > MAX_FILE as usize * 4 + 65536 { return Err(invalid("Invalid encoding request size.")); }
+    let size = u32::from_le_bytes(body[..4].try_into().unwrap()) as usize;
+    if size > 65536 || size + 4 > body.len() { return Err(invalid("Invalid encoding header.")); }
+    let metadata: Metadata = serde_json::from_slice(&body[4..size + 4]).map_err(|_| invalid("Invalid encoding metadata."))?;
+    let text = std::str::from_utf8(&body[size + 4..]).map_err(|_| invalid("Invalid document text."))?.to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        let encoding = resolve_encoding(&metadata.encoding)?;
+        encode(&text, encoding.name(), metadata.bom, &metadata.eol)?;
+        Ok(encoding.name().to_ascii_lowercase())
+    }).await.map_err(|_| invalid("The encoding check failed."))?
+}
 fn write_atomic(path: &Path, bytes: &[u8], expected: &Option<Stamp>) -> Result<(), AppError> {
     if stamp(path)? != *expected { return Err(AppError::new("changed", "The file changed on disk. Save As to another file, or reopen it before saving.")); }
     if let Ok(metadata) = fs::metadata(path) {
@@ -167,7 +193,7 @@ pub async fn choose_file_path(app: AppHandle, files: State<'_, Files>, save: boo
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 #[tauri::command]
-pub async fn read_file(path: String, files: State<'_, Files>) -> Result<Response, AppError> {
+pub async fn read_file(path: String, files: State<'_, Files>, encoding: Option<String>, bom: Option<bool>) -> Result<Response, AppError> {
     let path = resolve(&validate_path(&path)?)?;
     if !lock(&files)?.contains_key(&path) { return Err(invalid("Choose this file in the native Open dialog first.")); }
     let read_path = path.clone();
@@ -179,7 +205,12 @@ pub async fn read_file(path: String, files: State<'_, Files>) -> Result<Response
         Read::by_ref(&mut file).take(MAX_FILE + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > MAX_FILE { return Err(invalid("The file exceeds the size limit.")); }
         if before != stamp(&read_path)? { return Err(AppError::new("changed", "The file changed while it was being read. Open it again.")); }
-        let (text, encoding, bom, had_errors) = decode(&bytes);
+        let (text, encoding, bom, had_errors) = if let Some(label) = encoding {
+            let encoding = resolve_encoding(&label)?;
+            let skip = Encoding::for_bom(&bytes).map(|(_, length)| length).unwrap_or(0);
+            let (text, errors) = encoding.decode_without_bom_handling(&bytes[skip..]);
+            (text.into_owned(), encoding.name().to_ascii_lowercase(), bom.unwrap_or(false), errors)
+        } else { decode(&bytes) };
         if text.bytes().filter(|byte| *byte == 0).count() > text.len() / 20 { return Err(invalid("This appears to be a binary file and was not opened.")); }
         let metadata = Metadata { path: read_path.to_string_lossy().into_owned(), eol: eol(&text).into(), encoding, bom, had_errors };
         Ok::<_, AppError>((metadata, text.replace("\r\n", "\n").replace('\r', "\n"), before))
@@ -254,6 +285,11 @@ pub async fn file_action(app: AppHandle, files: State<'_, Files>, path: String, 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_catalog_encoding_is_supported() {
+        let definitions: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../shared/encodings.json")).unwrap();
+        for definition in definitions { assert!(resolve_encoding(definition["encoding"].as_str().unwrap()).is_ok()); }
+    }
     #[test]
     fn rename_rejects_unsafe_names_and_never_overwrites() {
         assert!(risky_extension(Path::new("unsafe.EXE")));

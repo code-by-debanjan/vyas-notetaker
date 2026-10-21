@@ -4,9 +4,14 @@ import { useDocuments } from "./documents";
 import { useSettings } from "./settings";
 import { useUI } from "./ui";
 import { useClipboard } from "./clipboard";
+import { encodings } from "../commands/handlers/encoding";
 
 export function deriveMenuState() {
   return [
+    ...encodings.flatMap(option => ["set", "convert"].map(mode => ({
+      id: `encoding.${mode}.${option.id}`, enabled: !useUI.getState().busy && !!useDocuments.getState().document,
+      ...(mode === "set" ? { checked: option.id !== "ansi" && option.encoding === useDocuments.getState().document?.encoding && option.bom === useDocuments.getState().document?.bom } : {}),
+    }))),
     ...(["file.reveal", "file.openDefault", "file.reload", "file.saveCopy", "file.saveAll", "file.rename", "file.trash", "file.close.all", "file.close.others", "file.close.left", "file.close.right", "file.close.unmodified", "file.print", "file.printNow"] as const)
       .map(id => ({ id, enabled: commands.enabled(id) })),
     { id: "file.new", enabled: commands.enabled("file.new") },

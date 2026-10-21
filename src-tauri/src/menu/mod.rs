@@ -9,7 +9,7 @@ pub struct Patch { id: String, enabled: Option<bool>, checked: Option<bool> }
 
 #[tauri::command]
 pub fn set_menu_state(patch: Vec<Patch>, registry: State<'_, Registry>) -> Result<(), String> {
-    if patch.len() > 100 { return Err("Menu patch too large".into()); }
+    if patch.len() > 300 { return Err("Menu patch too large".into()); }
     for change in &patch {
         let entry = registry.0.get(&change.id).ok_or("Unknown menu command")?;
         if change.checked.is_some() && !matches!(entry, Entry::Check(_)) {

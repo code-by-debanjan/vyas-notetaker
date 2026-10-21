@@ -56,6 +56,25 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
+    let encoding_menu = SubmenuBuilder::new(app, "Encoding").build()?;
+    let mut encoding_entries = Vec::new();
+    let definitions: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../shared/encodings.json")).expect("valid encoding definitions");
+    for mode in ["set", "convert"] {
+        let group = SubmenuBuilder::new(app, if mode == "set" { "Set as" } else { "Convert to" }).build()?;
+        for family in ["Common", "Windows", "ISO", "Other", "East Asian"] {
+            let family_menu = SubmenuBuilder::new(app, family).build()?;
+            for definition in definitions.iter().filter(|definition| definition["family"] == family) {
+                let id = format!("encoding.{mode}.{}", definition["id"].as_str().unwrap());
+                let label = definition["label"].as_str().unwrap();
+                if mode == "set" {
+                    let check = CheckMenuItemBuilder::with_id(&id, label).enabled(false).build(app)?;
+                    family_menu.append(&check)?; encoding_entries.push((id, Entry::Check(check)));
+                } else { family_menu.append(&item(&id, label, false)?)?; }
+            }
+            group.append(&family_menu)?;
+        }
+        encoding_menu.append(&group)?;
+    }
     #[cfg(target_os = "macos")]
     let menu = {
         use tauri::menu::PredefinedMenuItem;
@@ -71,10 +90,11 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let window = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)
             .item(&PredefinedMenuItem::maximize(app, None)?).build()?;
-        MenuBuilder::new(app).item(&application).item(&file).item(&edit).item(&format).item(&window).build()?
+        MenuBuilder::new(app).item(&application).item(&file).item(&edit).item(&format).item(&encoding_menu).item(&window).build()?
     };
     #[cfg(not(target_os = "macos"))]
-    let menu = MenuBuilder::new(app).item(&file).item(&edit).item(&format).build()?;
+    let menu = MenuBuilder::new(app).item(&file).item(&edit).item(&format).item(&encoding_menu).build()?;
+    entries.extend(encoding_entries);
     entries.insert("format.wordWrap".into(), Entry::Check(wrap));
     app.manage(Registry(entries));
     app.set_menu(menu)?;

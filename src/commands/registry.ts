@@ -1,6 +1,10 @@
-import shortcuts from "../../shared/shortcuts.json";
+import baseShortcuts from "../../shared/shortcuts.json";
+import encodings from "../../shared/encodings.json";
 
-export type CommandId = keyof typeof shortcuts;
+export type CommandId = keyof typeof baseShortcuts | `encoding.${"set" | "convert"}.${string}`;
+export const shortcuts = { ...baseShortcuts, ...Object.fromEntries(encodings.flatMap(encoding =>
+  ["set", "convert"].map(mode => [`encoding.${mode}.${encoding.id}`, { label: `${mode === "set" ? "Set as" : "Convert to"} ${encoding.label}`, win: null, mac: null, secondary: [] }]))),
+} as typeof baseShortcuts & Record<`encoding.${"set" | "convert"}.${string}`, { label: string; win: null; mac: null; secondary: string[] }>;
 type Handler = { run: (argument?: unknown) => void | Promise<unknown>; enabled?: () => boolean };
 const handlers = new Map<CommandId, Handler>();
 export const commands = {
@@ -15,4 +19,3 @@ export const commands = {
     return true;
   },
 };
-export { shortcuts };
