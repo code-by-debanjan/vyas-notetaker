@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs, io::{Read, Write}, path::{Component, Path, PathBuf}, sync::Mutex, time::SystemTime};
 use tauri::{ipc::{InvokeBody, Request, Response}, AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 const MAX_FILE: u64 = 100 * 1024 * 1024;
 #[derive(Clone, Debug, PartialEq)]
@@ -17,6 +18,29 @@ pub struct Files(Mutex<HashMap<PathBuf, Grant>>);
 pub struct Metadata { pub path: String, pub encoding: String, pub bom: bool, pub eol: String, pub had_errors: bool }
 
 fn invalid(message: &str) -> AppError { AppError::new("invalid", message) }
+pub fn validate_name(name: &str) -> Result<(), AppError> {
+    if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\', ':'])
+        || name.chars().any(char::is_control) || name.ends_with(['.', ' ']) {
+        return Err(invalid("Enter a file name without separators, control characters or trailing dots/spaces."));
+    }
+    let base = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    if ["CON", "PRN", "AUX", "NUL"].contains(&base.as_str())
+        || (base.len() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && matches!(base.as_bytes()[3], b'1'..=b'9')) {
+        return Err(invalid("That name is reserved by the operating system."));
+    }
+    Ok(())
+}
+fn rename_no_replace(source: &Path, name: &str) -> Result<PathBuf, AppError> {
+    validate_name(name)?;
+    let destination = source.with_file_name(name);
+    if destination == source { return Ok(destination); }
+    fs::hard_link(source, &destination)?;
+    if let Err(error) = fs::remove_file(source) {
+        let _ = fs::remove_file(&destination);
+        return Err(error.into());
+    }
+    Ok(destination)
+}
 fn lock(files: &Files) -> Result<std::sync::MutexGuard<'_, HashMap<PathBuf, Grant>>, AppError> {
     files.0.lock().map_err(|_| invalid("File state is unavailable. Restart the application."))
 }
@@ -175,9 +199,69 @@ pub async fn write_file(request: Request<'_>, files: State<'_, Files>) -> Result
     Ok(())
 }
 
+fn risky_extension(path: &Path) -> bool {
+    let extension = path.extension().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+    ["exe", "com", "bat", "cmd", "ps1", "vbs", "vbe", "js", "jse", "wsf", "wsh", "scr", "pif", "lnk", "url", "msi", "msp", "app", "command", "sh", "desktop"].contains(&extension.as_str())
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FileAction { Rename, Trash, Reveal, OpenDefault }
+#[tauri::command]
+pub async fn file_action(app: AppHandle, files: State<'_, Files>, path: String, action: FileAction, name: Option<String>) -> Result<Option<String>, AppError> {
+    let path = resolve(&validate_path(&path)?)?;
+    let grant = lock(&files)?.get(&path).cloned().ok_or_else(|| invalid("This file has not been opened by the application."))?;
+    let source = path.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        if stamp(&source)? != grant.stamp { return Err(AppError::new("changed", "The file changed on disk. Reopen it before this operation.")); }
+        match action {
+            FileAction::Rename => Ok(Some(rename_no_replace(&source, &name.ok_or_else(|| invalid("Enter a new file name."))?)?)),
+            FileAction::Trash => {
+                use tauri_plugin_dialog::{MessageDialogButtons, MessageDialogKind};
+                let label = if cfg!(target_os = "macos") { "Move to Trash" } else { "Move to Recycle Bin" };
+                let approved = app.dialog().message(format!("{label}: {}?", source.file_name().unwrap_or_default().to_string_lossy()))
+                    .title(label).kind(MessageDialogKind::Warning)
+                    .buttons(MessageDialogButtons::OkCancelCustom(label.into(), "Cancel".into())).blocking_show();
+                if !approved { return Ok(None); }
+                if stamp(&source)? != grant.stamp { return Err(AppError::new("changed", "The file changed while confirmation was open.")); }
+                trash::delete(&source).map_err(|_| AppError::new("trash", "The file could not be moved to the system trash. It was not permanently deleted."))?;
+                Ok(Some(source))
+            }
+            FileAction::Reveal => { app.opener().reveal_item_in_dir(&source).map_err(|_| invalid("The containing folder could not be opened."))?; Ok(None) }
+            FileAction::OpenDefault => {
+                if risky_extension(&source) { return Err(invalid("Executable, script and shortcut files cannot be launched from this editor.")); }
+                app.opener().open_path(source.to_string_lossy().into_owned(), None::<&str>).map_err(|_| invalid("The default viewer could not be opened."))?;
+                Ok(None)
+            }
+        }
+    }).await.map_err(|_| invalid("The file operation could not be completed."))??;
+    if let Some(destination) = &result {
+        let mut grants = lock(&files)?;
+        grants.remove(&path);
+        if destination.exists() { grants.insert(destination.clone(), Grant { stamp: stamp(destination)?, had_errors: grant.had_errors }); }
+    }
+    Ok(result.map(|path| path.to_string_lossy().into_owned()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rename_rejects_unsafe_names_and_never_overwrites() {
+        assert!(risky_extension(Path::new("unsafe.EXE")));
+        assert!(risky_extension(Path::new("unsafe.lnk")));
+        assert!(!risky_extension(Path::new("notes.txt")));
+        for name in ["", "..", "../other", "other/file", "C:other", "CON.txt", "LPT1", "trailing.", "trailing ", "control\n"] {
+            assert!(validate_name(name).is_err(), "{name}");
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.txt");
+        let target = dir.path().join("target.txt");
+        fs::write(&source, b"source").unwrap(); fs::write(&target, b"keep").unwrap();
+        assert!(rename_no_replace(&source, "target.txt").is_err());
+        assert_eq!(fs::read(&target).unwrap(), b"keep");
+        let renamed = rename_no_replace(&source, "renamed.txt").unwrap();
+        assert!(!source.exists()); assert_eq!(fs::read(renamed).unwrap(), b"source");
+    }
     #[test]
     fn encoding_and_eol_round_trip() {
         for encoding in ["utf-8", "utf-16le", "utf-16be"] {

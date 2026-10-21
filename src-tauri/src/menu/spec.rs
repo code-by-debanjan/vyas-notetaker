@@ -39,6 +39,16 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let paste = item("edit.paste", "Paste", false)?;
     let edit = SubmenuBuilder::new(app, "Edit").item(&undo).item(&redo).separator().item(&cut).item(&copy).item(&paste).build()?;
     let file = SubmenuBuilder::new(app, "File").item(&new).item(&new_tab).item(&open).separator().item(&save).item(&save_as).separator().item(&close).item(&next_tab).item(&previous_tab).build()?;
+    for (id, label) in [
+        ("file.reveal", "Open Containing Folder"), ("file.openDefault", "Open in Default Viewer"),
+        ("file.reload", "Reload from Disk"), ("file.saveCopy", "Save a Copy As..."), ("file.saveAll", "Save All"),
+        ("file.rename", "Rename..."), ("file.trash", if cfg!(target_os = "macos") { "Move to Trash" } else { "Move to Recycle Bin" }), ("file.close.all", "Close All"),
+    ] { file.append(&item(id, label, false)?)?; }
+    let close_multiple = SubmenuBuilder::new(app, "Close Multiple").build()?;
+    for (id, label) in [("file.close.others", "Others"), ("file.close.left", "To Left"), ("file.close.right", "To Right"), ("file.close.unmodified", "Unmodified")] {
+        close_multiple.append(&item(id, label, false)?)?;
+    }
+    file.append(&close_multiple)?;
     #[cfg(not(target_os = "macos"))]
     file.append(&tauri::menu::PredefinedMenuItem::separator(app)?)?;
     #[cfg(not(target_os = "macos"))]

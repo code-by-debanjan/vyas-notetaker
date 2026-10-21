@@ -31,6 +31,7 @@ encoding_rs = "0.8"
 chardetng = "0.1"
 tempfile = "3"
 dunce = "1"
+trash = "5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

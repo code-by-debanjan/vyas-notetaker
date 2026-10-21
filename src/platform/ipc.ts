@@ -58,3 +58,6 @@ export const onWindowFocus = (refresh: () => void) => native
 export const onCloseRequested = (request: () => void) => native
   ? listen("app://close-requested", request) : Promise.resolve(() => {});
 export async function completeClose() { requireNative(); await invoke<void>("complete_close"); }
+export async function fileAction(path: string, action: "rename" | "trash" | "reveal" | "openDefault", name?: string) {
+  requireNative(); return invoke<string | null>("file_action", { path, action, name });
+}

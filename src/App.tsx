@@ -12,6 +12,7 @@ import { refreshClipboard } from "./state/clipboard";
 import { TabBar } from "./workspace/tabs/TabBar";
 import { installLocalShortcuts } from "./editor/keymap";
 import { UnsavedChanges } from "./dialogs/UnsavedChanges";
+import { TextPrompt } from "./dialogs/TextPrompt";
 
 setupCommands();
 export default function App() {
@@ -34,5 +35,6 @@ export default function App() {
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
     <UnsavedChanges />
+    <TextPrompt />
   </main>;
 }

@@ -41,7 +41,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, close::complete_close])
+        .invoke_handler(tauri::generate_handler![menu::set_menu_state, commands::files::choose_file_path, commands::files::read_file, commands::files::write_file, commands::files::file_action, close::complete_close])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|app, event| {

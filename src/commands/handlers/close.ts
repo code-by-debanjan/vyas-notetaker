@@ -40,3 +40,17 @@ export function setupCloseCommands() {
     return true;
   }), enabled: () => !useUI.getState().busy });
 }
+export async function approveBatch(ids: string[]) {
+  const dirty = useDocuments.getState().documents.filter(document => ids.includes(document.id) && document.isDirty);
+  if (!dirty.length) return true;
+  const decision = await requestUnsaved(dirty.map(document => document.name).join(", "));
+  if (decision === "cancel") return false;
+  if (decision === "save") {
+    for (const document of dirty) {
+      useDocuments.getState().activate(document.id);
+      if (!(await saveDocument())) return false;
+    }
+    return !useDocuments.getState().documents.some(document => ids.includes(document.id) && document.isDirty);
+  }
+  return dirty.every(document => useDocuments.getState().documents.find(current => current.id === document.id)?.state.doc.eq(document.state.doc));
+}

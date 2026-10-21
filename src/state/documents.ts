@@ -28,6 +28,7 @@ type Documents = {
   remove: (id: string) => void;
   reorder: (id: string, before: string | null) => void;
   setScroll: (id: string, top: number, left: number) => void;
+  patch: (id: string, patch: Partial<Omit<Document, "id">>) => void;
 };
 const initial = makeDocument();
 function active(documents: Document[], activeId: string | null) {
@@ -36,6 +37,7 @@ function active(documents: Document[], activeId: string | null) {
 }
 export const useDocuments = create<Documents>(set => ({
   ...active([initial], initial.id),
+  patch: (id, patch) => set(store => active(store.documents.map(document => document.id === id ? { ...document, ...patch, id: document.id } : document), store.activeId)),
   updateState: state => set(store => {
     if (!store.document) return store;
     const updated = { ...store.document, state, isDirty: !state.doc.eq(store.document.savedDoc) };
