@@ -16,6 +16,11 @@ pub struct Files(Mutex<HashMap<PathBuf, Grant>>);
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metadata { pub path: String, pub encoding: String, pub bom: bool, pub eol: String, pub had_errors: bool }
+#[derive(Deserialize)]
+struct Filter { name: String, extensions: Vec<String> }
+fn file_types() -> Vec<Filter> {
+    serde_json::from_str(include_str!("../../../shared/file-types.json")).expect("valid bundled file filters")
+}
 
 fn invalid(message: &str) -> AppError { AppError::new("invalid", message) }
 pub fn validate_name(name: &str) -> Result<(), AppError> {
@@ -146,7 +151,11 @@ pub fn packet(metadata: &Metadata, text: &str) -> Result<Vec<u8>, AppError> {
 #[tauri::command]
 pub async fn choose_file_path(app: AppHandle, files: State<'_, Files>, save: bool, suggested: Option<String>) -> Result<Option<String>, AppError> {
     let selected = tauri::async_runtime::spawn_blocking(move || {
-        let mut dialog = app.dialog().file().add_filter("All types", &["*"]);
+        let mut dialog = app.dialog().file();
+        for filter in file_types() {
+            let extensions: Vec<&str> = filter.extensions.iter().map(String::as_str).collect();
+            dialog = dialog.add_filter(filter.name, &extensions);
+        }
         if let Some(name) = suggested { dialog = dialog.set_file_name(name); }
         if save { dialog.blocking_save_file() } else { dialog.blocking_pick_file() }
     }).await.map_err(|_| invalid("The file dialog could not be opened."))?;

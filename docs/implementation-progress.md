@@ -159,3 +159,12 @@ launches are refused. Rename uses exclusive hard-link creation plus unlink to
 avoid overwriting on either OS; unsupported filesystems fail without removing
 the source. Trash (MIT) is the only added crate. Five Rust tests, three targeted
 frontend tests and production build pass. Native interactive/macOS QA remains open.
+
+## Scenario 9 - any file type
+
+All 89 Appendix A filters live in one shared JSON table consumed by the native
+dialog builder and a typed frontend module. All types is first for Open, Save As
+and Save Copy; CSV/TSV is included. Filter selection never changes encoding or
+plain-text content handling. The mapping remains the spec's proposed mapping,
+not a new stakeholder approval. Filter ordering/completeness tests and native
+compile check pass; native dropdown presentation remains manual QA.
