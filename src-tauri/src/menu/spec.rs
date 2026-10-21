@@ -61,6 +61,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
     let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
+    let tools = SubmenuBuilder::new(app, "Tools").item(&item("tools.compare", "Compare Files...", true)?).build()?;
     let search = SubmenuBuilder::new(app, "Search").build()?;
     for (id, label) in [("search.incremental", "Incremental Search"), ("search.next", "Find Next"), ("search.previous", "Find Previous")] { search.append(&item(id, label, false)?)?; }
     for (id, label) in [("search.find", "Find..."), ("search.replace", "Replace..."), ("search.selectNext", "Select and Find Next"), ("search.selectPrevious", "Select and Find Previous"), ("search.volatileNext", "Find Volatile Next"), ("search.volatilePrevious", "Find Volatile Previous")] { search.append(&item(id, label, false)?)?; }
@@ -99,10 +100,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let window = SubmenuBuilder::new(app, "Window")
             .item(&PredefinedMenuItem::minimize(app, None)?)
             .item(&PredefinedMenuItem::maximize(app, None)?).build()?;
-        MenuBuilder::new(app).item(&application).item(&file).item(&edit).item(&search).item(&format).item(&encoding_menu).item(&window).build()?
+        MenuBuilder::new(app).item(&application).item(&file).item(&edit).item(&search).item(&format).item(&encoding_menu).item(&tools).item(&window).build()?
     };
     #[cfg(not(target_os = "macos"))]
-    let menu = MenuBuilder::new(app).item(&file).item(&edit).item(&search).item(&format).item(&encoding_menu).build()?;
+    let menu = MenuBuilder::new(app).item(&file).item(&edit).item(&search).item(&format).item(&encoding_menu).item(&tools).build()?;
     entries.extend(encoding_entries);
     entries.insert("format.wordWrap".into(), Entry::Check(wrap));
     app.manage(Registry(entries));

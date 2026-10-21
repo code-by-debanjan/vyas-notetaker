@@ -4,6 +4,7 @@ import { isMac } from "../platform/ipc";
 import { useDocuments } from "../state/documents";
 import { useClipboard } from "../state/clipboard";
 import { useUI, reportError } from "../state/ui";
+import { useCompare } from "../state/compare";
 
 function ToolbarButton({ id, icon: Icon }: { id: CommandId; icon: LucideIcon }) {
   const definition = shortcuts[id];
@@ -23,6 +24,7 @@ export function Toolbar() {
   useDocuments(state => state.document);
   useClipboard(state => state.hasText);
   useUI(state => state.busy);
+  useCompare(state => state.active);
   const groups: [CommandId, LucideIcon][][] = [
     [["file.new", FilePlus2], ["file.open", FolderOpen], ["file.save", Save]],
     [["edit.cut", Scissors], ["edit.copy", Copy], ["edit.paste", ClipboardPaste]],

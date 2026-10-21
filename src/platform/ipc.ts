@@ -4,6 +4,7 @@ import { platform } from "@tauri-apps/plugin-os";
 import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Preferences } from "../state/settings";
+import type { Diff } from "../state/compare";
 
 export const native = isTauri();
 export const isMac = native ? platform() === "macos" : navigator.platform.startsWith("Mac");
@@ -71,3 +72,9 @@ export async function checkEncoding(metadata: FileMetadata, text: string) {
 }
 export const loadSettings = () => native ? invoke<Preferences>("load_settings") : Promise.resolve(null);
 export const saveSettings = (settings: Preferences) => native ? invoke<void>("save_settings", { settings }) : Promise.resolve();
+export async function compareTexts(left: string, right: string) {
+  requireNative(); const encoder = new TextEncoder(); const first = encoder.encode(left); const second = encoder.encode(right);
+  const packet = new Uint8Array(4 + first.length + second.length);
+  new DataView(packet.buffer).setUint32(0, first.length, true); packet.set(first, 4); packet.set(second, first.length + 4);
+  return invoke<Diff>("compare_texts", packet);
+}

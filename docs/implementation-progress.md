@@ -227,3 +227,15 @@ Volatile/select queries use transient workers without mutating stored query,
 history or decorations. Ctrl+F opens the full panel; macOS Replace is Cmd+Opt+F
 to avoid Hide. These are the proposed Q11/Q27 mappings. Phase C gate: 34 frontend
 tests, worker/frontend build and native menu compile pass; physical WebView QA open.
+
+## Scenario 16 - Compare Files
+
+Similar (Apache-2.0) performs deadline-limited Myers line diff on a blocking Rust
+thread with 10 MiB/input and hunk caps. The three picker modes create immutable
+snapshots; disk picks use the existing Rust decoder before raw binary diff IPC.
+Two read-only virtualized panes provide +/-/~ gutters, tints, scroll sync,
+change navigation/counts and close/cancel. Source edit commands disable during
+Compare. Late results are ignored after cancellation (the bounded Rust task may
+continue until its deadline). Compared-tab changes do not mutate snapshots.
+Rust count/5 MiB tests, frontend cancellation test and builds pass. Native UI/
+macOS alignment and performance QA remain open.

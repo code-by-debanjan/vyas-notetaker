@@ -1,5 +1,6 @@
 import baseShortcuts from "../../shared/shortcuts.json";
 import encodings from "../../shared/encodings.json";
+import { useCompare } from "../state/compare";
 
 export type CommandId = keyof typeof baseShortcuts | `encoding.${"set" | "convert"}.${string}`;
 export const shortcuts = { ...baseShortcuts, ...Object.fromEntries(encodings.flatMap(encoding =>
@@ -10,6 +11,7 @@ const handlers = new Map<CommandId, Handler>();
 export const commands = {
   register(id: CommandId, handler: Handler) { handlers.set(id, handler); },
   enabled(id: CommandId) {
+    if (useCompare.getState().active && (id.startsWith("edit.") || id.startsWith("file.") || id.startsWith("encoding.") || id.startsWith("search."))) return false;
     const handler = handlers.get(id);
     return !!handler && (handler.enabled?.() ?? true);
   },

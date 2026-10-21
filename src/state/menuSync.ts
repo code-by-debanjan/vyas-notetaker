@@ -6,6 +6,7 @@ import { useUI } from "./ui";
 import { useClipboard } from "./clipboard";
 import { encodings } from "../commands/handlers/encoding";
 import { useSearch } from "./search";
+import { useCompare } from "./compare";
 
 export function deriveMenuState() {
   return [
@@ -50,6 +51,7 @@ export function syncMenus(onError: (error: unknown) => void) {
   const unsubscribeUI = useUI.subscribe(schedule);
   const unsubscribeClipboard = useClipboard.subscribe(schedule);
   const unsubscribeSearch = useSearch.subscribe(schedule);
+  const unsubscribeCompare = useCompare.subscribe(schedule);
   schedule();
-  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); unsubscribeSearch(); };
+  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); unsubscribeSearch(); unsubscribeCompare(); };
 }

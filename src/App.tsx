@@ -17,11 +17,15 @@ import { installSettings } from "./platform/settings";
 import { installSearch } from "./search/controller";
 import { FindBar } from "./search/FindBar";
 import { FindReplaceDialog } from "./search/FindReplaceDialog";
+import { useCompare } from "./state/compare";
+import { ComparePicker } from "./compare/ComparePicker";
+import { CompareView } from "./compare/CompareView";
 
 setupCommands();
 export default function App() {
   const decodeErrors = useDocuments(state => state.document?.hadErrors);
   const hasDocument = useDocuments(state => !!state.document);
+  const comparing = useCompare(state => state.active);
   useEffect(() => {
     const settings = installSettings();
     const search = installSearch();
@@ -35,13 +39,14 @@ export default function App() {
   }, []);
   return <main className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />
-    <TabBar />
+    {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
-    {hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
+    {comparing ? <CompareView /> : hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
     <UnsavedChanges />
     <TextPrompt />
     <FindReplaceDialog />
+    <ComparePicker />
   </main>;
 }
