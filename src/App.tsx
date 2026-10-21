@@ -25,6 +25,7 @@ setupCommands();
 export default function App() {
   const decodeErrors = useDocuments(state => state.document?.hadErrors);
   const hasDocument = useDocuments(state => !!state.document);
+  const missing = useDocuments(state => state.document?.missing);
   const comparing = useCompare(state => state.active);
   useEffect(() => {
     const settings = installSettings();
@@ -41,6 +42,9 @@ export default function App() {
     <Toolbar />
     {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
+    {missing && <div className="banner" role="alert">File not found. It may have been moved or deleted.
+      <button onClick={() => { void commands.run("file.close").catch(reportError); }}>Close tab</button>
+      <button onClick={() => { void commands.run("file.locate").catch(reportError); }}>Locate...</button></div>}
     {comparing ? <CompareView /> : hasDocument ? <section id="editor-panel" role="tabpanel" className="editor-panel"><EditorHost /><FindBar /></section> :
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />

@@ -239,3 +239,14 @@ Compare. Late results are ignored after cancellation (the bounded Rust task may
 continue until its deadline). Compared-tab changes do not mutate snapshots.
 Rust count/5 MiB tests, frontend cancellation test and builds pass. Native UI/
 macOS alignment and performance QA remain open.
+
+## Scenario 17 - named sessions
+
+Native dialogs load/save versioned JSON containing only paths/encoding/BOM.
+Rust validates the complete schema, paths, codecs, 50-tab cap and 1 MiB limit
+before exposing a session. Session saves are atomic. Frontend preloads every
+entry before openMany replacement; failures preserve the current workspace.
+Missing files become recoverable placeholders. Loading defaults to replace with
+one unsaved batch prompt; internal openMany also supports adding sessions.
+Schema/atomic-load/missing-placeholder tests and builds pass (10 Rust tests).
+Named sessions exclude untitled text and reveal file paths if shared.

@@ -49,6 +49,11 @@ fn rename_no_replace(source: &Path, name: &str) -> Result<PathBuf, AppError> {
 fn lock(files: &Files) -> Result<std::sync::MutexGuard<'_, HashMap<PathBuf, Grant>>, AppError> {
     files.0.lock().map_err(|_| invalid("File state is unavailable. Restart the application."))
 }
+pub fn grant_read(files: &Files, path: &str) -> Result<String, AppError> {
+    let path = resolve(&validate_path(path)?)?;
+    lock(files)?.insert(path.clone(), Grant { stamp: stamp(&path)?, had_errors: false });
+    Ok(path.to_string_lossy().into_owned())
+}
 pub fn validate_path(path: &str) -> Result<PathBuf, AppError> {
     let path = Path::new(path);
     if !path.is_absolute() || path.as_os_str().is_empty() || path.components().any(|part| matches!(part, Component::ParentDir | Component::CurDir)) {
@@ -125,7 +130,7 @@ pub fn encode(text: &str, encoding: &str, bom: bool, ending: &str) -> Result<Vec
     }
     Ok(bytes)
 }
-fn resolve_encoding(label: &str) -> Result<&'static Encoding, AppError> {
+pub fn resolve_encoding(label: &str) -> Result<&'static Encoding, AppError> {
     if label != "ansi" { return Encoding::for_label(label.as_bytes()).ok_or_else(|| invalid("Unknown encoding.")); }
     #[cfg(windows)]
     let label = {

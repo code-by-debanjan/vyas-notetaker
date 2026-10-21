@@ -10,6 +10,7 @@ import { useCompare } from "./compare";
 
 export function deriveMenuState() {
   return [
+    ...(["file.loadSession", "file.saveSession"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["search.incremental", "search.next", "search.previous", "search.find", "search.replace", "search.selectNext", "search.selectPrevious", "search.volatileNext", "search.volatilePrevious"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...(["edit.delete", "edit.selectAll", "edit.beginEnd", "edit.insertShort", "edit.insertLong", "edit.copyPath", "edit.copyName", "edit.copyDirectory"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
     ...encodings.flatMap(option => ["set", "convert"].map(mode => ({

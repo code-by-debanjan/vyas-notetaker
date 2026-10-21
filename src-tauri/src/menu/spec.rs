@@ -49,6 +49,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         ("file.reload", "Reload from Disk"), ("file.saveCopy", "Save a Copy As..."), ("file.saveAll", "Save All"),
         ("file.rename", "Rename..."), ("file.trash", if cfg!(target_os = "macos") { "Move to Trash" } else { "Move to Recycle Bin" }), ("file.close.all", "Close All"),
         ("file.print", "Print..."), ("file.printNow", "Print Now"),
+        ("file.loadSession", "Load Session..."), ("file.saveSession", "Save Session..."),
     ] { file.append(&item(id, label, false)?)?; }
     let close_multiple = SubmenuBuilder::new(app, "Close Multiple").build()?;
     for (id, label) in [("file.close.others", "Others"), ("file.close.left", "To Left"), ("file.close.right", "To Right"), ("file.close.unmodified", "Unmodified")] {

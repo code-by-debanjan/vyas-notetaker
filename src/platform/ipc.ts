@@ -78,3 +78,6 @@ export async function compareTexts(left: string, right: string) {
   new DataView(packet.buffer).setUint32(0, first.length, true); packet.set(first, 4); packet.set(second, first.length + 4);
   return invoke<Diff>("compare_texts", packet);
 }
+export type Session = { version: 1; tabs: { path: string; encoding: string; bom?: boolean; missing?: boolean }[] };
+export const loadSession = () => { requireNative(); return invoke<Session | null>("load_session"); };
+export const saveSession = (session: Session) => { requireNative(); return invoke<boolean>("save_session", { session }); };

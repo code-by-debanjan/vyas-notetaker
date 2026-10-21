@@ -8,6 +8,7 @@ export type Document = {
   savedDoc: Text; isDirty: boolean; encoding: string; bom: boolean;
   eol: "LF" | "CRLF" | "CR"; hadErrors: boolean; scroll: { top: number; left: number };
   metadataDirty?: boolean;
+  missing?: boolean;
 };
 let untitled = 0;
 export function makeDocument(text = ""): Document {
@@ -30,6 +31,7 @@ type Documents = {
   reorder: (id: string, before: string | null) => void;
   setScroll: (id: string, top: number, left: number) => void;
   patch: (id: string, patch: Partial<Omit<Document, "id">>) => void;
+  openMany: (documents: Document[], replace?: boolean) => void;
 };
 const initial = makeDocument();
 function active(documents: Document[], activeId: string | null) {
@@ -38,6 +40,11 @@ function active(documents: Document[], activeId: string | null) {
 }
 export const useDocuments = create<Documents>(set => ({
   ...active([initial], initial.id),
+  openMany: (incoming, replace = false) => set(store => {
+    const documents = replace ? [] : [...store.documents];
+    for (const document of incoming) if (!document.path || !documents.some(item => item.path === document.path)) documents.push(document);
+    return active(documents, replace ? incoming[0]?.id ?? null : store.activeId ?? incoming[0]?.id ?? null);
+  }),
   patch: (id, patch) => set(store => active(store.documents.map(document => document.id === id ? { ...document, ...patch, id: document.id } : document), store.activeId)),
   updateState: state => set(store => {
     if (!store.document) return store;
