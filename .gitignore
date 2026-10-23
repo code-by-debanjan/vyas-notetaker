@@ -4,6 +4,7 @@ release-assets/
 dist/
 test-results/
 playwright-report/
+/tests/
 *.local
 # will have compiled files and executables
 debug
