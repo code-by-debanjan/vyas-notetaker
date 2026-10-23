@@ -7,7 +7,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export function targets(platform) {
   if (platform === "windows") return { host: "win32", bundles: ["nsis", "msi"], extensions: [".exe", ".msi"] };
   if (platform === "macos") return { host: "darwin", bundles: ["app", "dmg"], extensions: [".dmg"] };
-  throw new Error("Choose windows or macos.");
+  if (platform === "linux") return { host: "linux", bundles: ["deb", "rpm", "appimage"], extensions: [".deb", ".rpm", ".appimage"] };
+  throw new Error("Choose windows, macos or linux.");
 }
 export function checksum(bytes) { return createHash("sha256").update(bytes).digest("hex"); }
 function run(program, arguments_) {

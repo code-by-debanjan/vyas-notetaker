@@ -11,8 +11,11 @@
     "test": "vitest run",
     "test:security": "node --test tests/security.test.mjs",
     "test:packaging": "node --test tests/packaging.test.mjs",
+    "test:release": "node --test tests/release-*.test.mjs",
+    "release:version": "node scripts/release-version.mjs",
     "notices": "node scripts/notices.mjs",
     "package:windows": "node scripts/package.mjs windows",
+    "package:linux": "node scripts/package.mjs linux",
     "package:macos": "node scripts/package.mjs macos"
   },
   "dependencies": {
@@ -36,8 +39,10 @@
     "@vitejs/plugin-react": "^6.0.2",
     "colorjs.io": "0.7.1",
     "postcss": "8.5.31",
+    "smol-toml": "1.9.1",
     "typescript": "~6.0.3",
     "vite": "^8.0.16",
-    "vitest": "4.1.12"
+    "vitest": "4.1.12",
+    "yaml": "2.9.1"
   }
 }

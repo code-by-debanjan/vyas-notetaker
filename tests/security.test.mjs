@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 
 const config = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url)));
 const capability = JSON.parse(readFileSync(new URL("../src-tauri/capabilities/default.json", import.meta.url)));
-test("native window, strict release CSP, local main-only capabilities and no CI", () => {
+test("native window, strict release CSP, local main-only capabilities and manual-only release CI", () => {
   assert.equal(config.app.withGlobalTauri, false);
   assert.equal(config.app.security.freezePrototype, true);
   assert.equal(config.app.windows[0].decorations, true);
@@ -13,5 +14,6 @@ test("native window, strict release CSP, local main-only capabilities and no CI"
   assert.deepEqual(capability.windows, ["main"]);
   assert.equal(capability.remote, undefined);
   assert.ok(capability.permissions.every(permission => !/^(fs|shell|opener):/.test(permission)));
-  assert.equal(existsSync(new URL("../.github/workflows", import.meta.url)), false);
+  const workflow = parse(readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8"));
+  assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
 });
