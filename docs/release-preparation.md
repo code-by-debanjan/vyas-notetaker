@@ -25,10 +25,10 @@ Cargo-audit must already be installed. Install Node/Rust/platform prerequisites 
 
 ## Observed Windows Artifacts
 
-| Artifact | Bytes | Signature | SHA-256 |
-| --- | --- | --- | --- |
+| Artifact       | Bytes     | Signature | SHA-256                                                            |
+| -------------- | --------- | --------- | ------------------------------------------------------------------ |
 | NSIS 0.1.0 x64 | 2,172,166 | NotSigned | `010eada4a54f0913bf5ed3281630616c317a4acc70f2c02e7b2588d1d4ccab41` |
-| MSI 0.1.0 x64 | 3,158,016 | NotSigned | `71808b8e458a2c747191cc9eb2d5a3e92df317bcb0a848bbc4551986063ae4b8` |
+| MSI 0.1.0 x64  | 3,158,016 | NotSigned | `71808b8e458a2c747191cc9eb2d5a3e92df317bcb0a848bbc4551986063ae4b8` |
 
 These hashes identify this local sample only. Rebuilding can change them; always
 use the fresh generated SHA256SUMS manifest for the actual artifacts being tested.

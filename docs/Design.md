@@ -20,18 +20,18 @@
 
 ## 2. What is native vs. web-rendered
 
-| Element | Rendered by | Notes |
-| --- | --- | --- |
-| Title bar & window controls | **OS** | Native on both platforms (see spec §3.11) |
-| Menu bar (File … Help) | **OS** | One Tauri menu; Win32 bar on Windows, global bar on macOS |
-| Open / Save / Print dialogs | **OS** | `plugin-dialog`, system print dialog |
-| Unsaved-changes prompt | **OS if feasible** (Spike S4), else web modal | Button order follows OS convention |
-| About | OS panel on macOS; web modal on Windows | |
-| Toolbar | Web | Variant per platform (§6.1) |
-| Tab bar | Web | Variant per platform (§6.2) |
-| Editor | Web (CodeMirror 6) | §6.3 |
-| Find bar, Find & Replace, Compare, Preferences | Web | §6.5–6.8 |
-| Status bar | Web | §6.4 |
+| Element                                        | Rendered by                                   | Notes                                                     |
+| ---------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
+| Title bar & window controls                    | **OS**                                        | Native on both platforms (see spec §3.11)                 |
+| Menu bar (File … Help)                         | **OS**                                        | One Tauri menu; Win32 bar on Windows, global bar on macOS |
+| Open / Save / Print dialogs                    | **OS**                                        | `plugin-dialog`, system print dialog                      |
+| Unsaved-changes prompt                         | **OS if feasible** (Spike S4), else web modal | Button order follows OS convention                        |
+| About                                          | OS panel on macOS; web modal on Windows       |                                                           |
+| Toolbar                                        | Web                                           | Variant per platform (§6.1)                               |
+| Tab bar                                        | Web                                           | Variant per platform (§6.2)                               |
+| Editor                                         | Web (CodeMirror 6)                            | §6.3                                                      |
+| Find bar, Find & Replace, Compare, Preferences | Web                                           | §6.5–6.8                                                  |
+| Status bar                                     | Web                                           | §6.4                                                      |
 
 Implication: **we never draw our own menu, title bar, or window buttons.** If a design request needs that, it conflicts with the "OS-native" requirement and needs a stakeholder decision.
 
@@ -66,33 +66,33 @@ Implication: **we never draw our own menu, title bar, or window buttons.** If a 
 
 ## 4. Design tokens
 
-All tokens are CSS custom properties on `:root`; the dark set is applied by `[data-theme="dark"]` (explicit choice) or by `prefers-color-scheme: dark` when theme is *System*. Components use **tokens only — no raw hex values in component CSS.**
+All tokens are CSS custom properties on `:root`; the dark set is applied by `[data-theme="dark"]` (explicit choice) or by `prefers-color-scheme: dark` when theme is _System_. Components use **tokens only — no raw hex values in component CSS.**
 
 ### 4.1 Color
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--bg` | `#FFFFFF` | `#1E1E1E` | Editor background |
-| `--surface` | `#F3F4F6` | `#252526` | Toolbar, tab strip, status bar |
-| `--surface-raised` | `#FFFFFF` | `#2D2D30` | Dialogs, find bar, active tab |
-| `--surface-hover` | `#E5E7EB` | `#37373D` | Button/tab hover |
-| `--surface-pressed` | `#D5D9DF` | `#414149` | Pressed controls |
-| `--border` | `#858D99` | `#80808A` | Dividers, input borders |
-| `--text` | `#111827` | `#E5E7EB` | Primary text |
-| `--text-muted` | `#4B5563` | `#B4B4BD` | Secondary text, status bar, disabled-but-readable |
-| `--text-disabled` | `#9CA3AF` | `#6B7280` | Disabled controls (exempt from contrast rules, but must remain legible) |
-| `--accent` | `#2563EB` | `#60A5FA` | Focus ring, primary button, active-tab indicator |
-| `--accent-contrast` | `#FFFFFF` | `#0B1220` | Text on accent fills |
-| `--selection` | `rgba(37,99,235,.25)` | `rgba(96,165,250,.30)` | Editor selection |
-| `--match` | `rgba(250,204,21,.45)` | `rgba(250,204,21,.30)` | Search matches |
-| `--match-active` | `rgba(249,115,22,.55)` | `rgba(249,115,22,.50)` | Active search match |
-| `--danger` | `#B91C1C` | `#F87171` | Destructive buttons, errors |
-| `--success` | `#15803D` | `#4ADE80` | Success states |
-| `--warning` | `#B45309` | `#FBBF24` | Warnings |
-| `--dirty-dot` | `#B45309` | `#FBBF24` | Unsaved indicator on tabs |
-| `--diff-added` | `rgba(21,128,61,.15)` | `rgba(74,222,128,.15)` | Compare: added lines |
-| `--diff-removed` | `rgba(185,28,28,.15)` | `rgba(248,113,113,.15)` | Compare: removed lines |
-| `--diff-modified` | `rgba(180,83,9,.15)` | `rgba(251,191,36,.15)` | Compare: modified lines |
+| Token               | Light                  | Dark                    | Use                                                                     |
+| ------------------- | ---------------------- | ----------------------- | ----------------------------------------------------------------------- |
+| `--bg`              | `#FFFFFF`              | `#1E1E1E`               | Editor background                                                       |
+| `--surface`         | `#F3F4F6`              | `#252526`               | Toolbar, tab strip, status bar                                          |
+| `--surface-raised`  | `#FFFFFF`              | `#2D2D30`               | Dialogs, find bar, active tab                                           |
+| `--surface-hover`   | `#E5E7EB`              | `#37373D`               | Button/tab hover                                                        |
+| `--surface-pressed` | `#D5D9DF`              | `#414149`               | Pressed controls                                                        |
+| `--border`          | `#858D99`              | `#80808A`               | Dividers, input borders                                                 |
+| `--text`            | `#111827`              | `#E5E7EB`               | Primary text                                                            |
+| `--text-muted`      | `#4B5563`              | `#B4B4BD`               | Secondary text, status bar, disabled-but-readable                       |
+| `--text-disabled`   | `#9CA3AF`              | `#6B7280`               | Disabled controls (exempt from contrast rules, but must remain legible) |
+| `--accent`          | `#2563EB`              | `#60A5FA`               | Focus ring, primary button, active-tab indicator                        |
+| `--accent-contrast` | `#FFFFFF`              | `#0B1220`               | Text on accent fills                                                    |
+| `--selection`       | `rgba(37,99,235,.25)`  | `rgba(96,165,250,.30)`  | Editor selection                                                        |
+| `--match`           | `rgba(250,204,21,.45)` | `rgba(250,204,21,.30)`  | Search matches                                                          |
+| `--match-active`    | `rgba(249,115,22,.55)` | `rgba(249,115,22,.50)`  | Active search match                                                     |
+| `--danger`          | `#B91C1C`              | `#F87171`               | Destructive buttons, errors                                             |
+| `--success`         | `#15803D`              | `#4ADE80`               | Success states                                                          |
+| `--warning`         | `#B45309`              | `#FBBF24`               | Warnings                                                                |
+| `--dirty-dot`       | `#B45309`              | `#FBBF24`               | Unsaved indicator on tabs                                               |
+| `--diff-added`      | `rgba(21,128,61,.15)`  | `rgba(74,222,128,.15)`  | Compare: added lines                                                    |
+| `--diff-removed`    | `rgba(185,28,28,.15)`  | `rgba(248,113,113,.15)` | Compare: removed lines                                                  |
+| `--diff-modified`   | `rgba(180,83,9,.15)`   | `rgba(251,191,36,.15)`  | Compare: modified lines                                                 |
 
 **Contrast targets:** body and UI text ≥ 4.5:1 against its background; large text and meaningful UI boundaries ≥ 3:1. Verify every token pair with a contrast checker in Scenario 24 — the values above are proposals. **Color is never the only signal:** diff tints are paired with a gutter marker (`+`, `−`, `~`), and the dirty state uses a shape (dot), not just color.
 
@@ -103,13 +103,13 @@ tints in both explicit themes. Screen-reader and native DPI reviews remain manua
 
 ### 4.2 Typography
 
-| Role | Font stack | Size | Weight |
-| --- | --- | --- | --- |
-| UI text | `system-ui, "Segoe UI Variable", "Segoe UI", -apple-system, sans-serif` | 13px | 400 |
-| UI emphasis (dialog titles) | same | 15px | 600 |
-| Tab label | same | 13px | 400 (active: 500) |
-| Status bar | same | 12px | 400 |
-| Editor | `"Cascadia Mono", "SF Mono", Menlo, Consolas, monospace` | **14px default** | 400 |
+| Role                        | Font stack                                                              | Size             | Weight            |
+| --------------------------- | ----------------------------------------------------------------------- | ---------------- | ----------------- |
+| UI text                     | `system-ui, "Segoe UI Variable", "Segoe UI", -apple-system, sans-serif` | 13px             | 400               |
+| UI emphasis (dialog titles) | same                                                                    | 15px             | 600               |
+| Tab label                   | same                                                                    | 13px             | 400 (active: 500) |
+| Status bar                  | same                                                                    | 12px             | 400               |
+| Editor                      | `"Cascadia Mono", "SF Mono", Menlo, Consolas, monospace`                | **14px default** | 400               |
 
 - Editor font steps (Format → Increase/Decrease): 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72. Reset returns to 14. **Status-bar zoom % = size ÷ 14**, from the same stored value.
 - Editor line height 1.5; tab width 4 spaces.
@@ -118,15 +118,15 @@ tints in both explicit themes. Screen-reader and native DPI reviews remain manua
 
 ### 4.3 Spacing, shape, elevation
 
-| Token | Value |
-| --- | --- |
-| Spacing scale | 4 · 8 · 12 · 16 · 24 · 32 px |
-| `--radius-sm` | 4px (inputs, buttons on Windows) |
-| `--radius-md` | 8px (dialogs, find bar) |
-| `--radius-pill` | 999px (macOS tabs) |
+| Token             | Value                                                       |
+| ----------------- | ----------------------------------------------------------- |
+| Spacing scale     | 4 · 8 · 12 · 16 · 24 · 32 px                                |
+| `--radius-sm`     | 4px (inputs, buttons on Windows)                            |
+| `--radius-md`     | 8px (dialogs, find bar)                                     |
+| `--radius-pill`   | 999px (macOS tabs)                                          |
 | `--shadow-dialog` | `0 8px 24px rgba(0,0,0,.20)` light / `rgba(0,0,0,.50)` dark |
-| Control height | 28px (toolbar buttons), 32px (dialog buttons/inputs) |
-| Hit target | ≥ 28 × 28 px; icon-only buttons have a 32px target |
+| Control height    | 28px (toolbar buttons), 32px (dialog buttons/inputs)        |
+| Hit target        | ≥ 28 × 28 px; icon-only buttons have a 32px target          |
 
 ### 4.4 Motion
 
@@ -148,12 +148,12 @@ tints in both explicit themes. Screen-reader and native DPI reviews remain manua
 
 ### 6.1 Toolbar
 
-| | Windows | macOS |
-| --- | --- | --- |
-| Buttons | Icon + text label | Icon only |
-| Grouping | Divider (1px `--border`) between groups: [New, Save] · [Cut, Copy, Paste] · [Undo, Redo] · [Search] | Same groups, 8px gap, no dividers |
-| Shape | `--radius-sm`, hover fill | `--radius-sm`, hover fill |
-| Search | Button opens Find and Replace (per Q11) | Icon button, plus the search-field affordance from the macOS mockup |
+|          | Windows                                                                                             | macOS                                                               |
+| -------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Buttons  | Icon + text label                                                                                   | Icon only                                                           |
+| Grouping | Divider (1px `--border`) between groups: [New, Save] · [Cut, Copy, Paste] · [Undo, Redo] · [Search] | Same groups, 8px gap, no dividers                                   |
+| Shape    | `--radius-sm`, hover fill                                                                           | `--radius-sm`, hover fill                                           |
+| Search   | Button opens Find and Replace (per Q11)                                                             | Icon button, plus the search-field affordance from the macOS mockup |
 
 States: default · hover (`--surface-hover`) · pressed (darker hover) · **disabled** (`--text-disabled`, no hover, `aria-disabled`) · focus-visible (2px `--accent` ring, 2px offset). Disabled state comes from the same store that drives the native menu.
 
@@ -216,16 +216,16 @@ Centered app icon (64px), "Vyas Notetaker" (15px/600), version (muted), copyrigh
 
 ## 7. States & feedback
 
-| Situation | Treatment |
-| --- | --- |
-| Unsaved changes | Dot on tab; (macOS) window "edited" indicator if available |
-| Save in progress / failure | Brief inline status-bar message ("Saved" for 1.5s); failures use the File error dialog, never a silent toast |
-| File missing on restore | Tab shows a muted banner above the editor: "File not found — it may have been moved or deleted." with Close tab / Locate… |
-| File changed on disk (if enabled) | Banner: "Changed on disk. Reload?" — never auto-reload over edits |
-| Empty workspace (all tabs closed) | Centered muted prompt: New file · Open file · recent hint; **no** blank, unlabeled void |
-| Large file warning | Banner when a file exceeds the configured threshold or has extremely long lines |
-| Decode errors | Banner + blocked silent save until the user chooses an encoding or acknowledges |
-| Loading restored tabs | Active tab appears first; others show a subtle skeleton line until hydrated |
+| Situation                         | Treatment                                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Unsaved changes                   | Dot on tab; (macOS) window "edited" indicator if available                                                                |
+| Save in progress / failure        | Brief inline status-bar message ("Saved" for 1.5s); failures use the File error dialog, never a silent toast              |
+| File missing on restore           | Tab shows a muted banner above the editor: "File not found — it may have been moved or deleted." with Close tab / Locate… |
+| File changed on disk (if enabled) | Banner: "Changed on disk. Reload?" — never auto-reload over edits                                                         |
+| Empty workspace (all tabs closed) | Centered muted prompt: New file · Open file · recent hint; **no** blank, unlabeled void                                   |
+| Large file warning                | Banner when a file exceeds the configured threshold or has extremely long lines                                           |
+| Decode errors                     | Banner + blocked silent save until the user chooses an encoding or acknowledges                                           |
+| Loading restored tabs             | Active tab appears first; others show a subtle skeleton line until hydrated                                               |
 
 ---
 
@@ -254,16 +254,16 @@ Centered app icon (64px), "Vyas Notetaker" (15px/600), version (muted), copyrigh
 
 ## 10. Platform checklist
 
-| Area | Windows | macOS |
-| --- | --- | --- |
-| Shortcut modifier shown | `Ctrl` | `⌘`, `⌥`, `⇧` glyphs |
-| Recycle label | "Move to Recycle Bin" | "Move to Trash" |
-| Preferences location | Top-level menu | App menu, `⌘,` |
-| About location | File menu | App menu |
-| Dialog button order | Save · Don't Save · Cancel | Don't Save · Cancel · Save (default, rightmost) |
-| Toolbar | Labeled | Icon-only |
-| Tabs | Rectangular | Pill |
-| Window controls | Native top-right | Native traffic lights top-left |
+| Area                    | Windows                    | macOS                                           |
+| ----------------------- | -------------------------- | ----------------------------------------------- |
+| Shortcut modifier shown | `Ctrl`                     | `⌘`, `⌥`, `⇧` glyphs                            |
+| Recycle label           | "Move to Recycle Bin"      | "Move to Trash"                                 |
+| Preferences location    | Top-level menu             | App menu, `⌘,`                                  |
+| About location          | File menu                  | App menu                                        |
+| Dialog button order     | Save · Don't Save · Cancel | Don't Save · Cancel · Save (default, rightmost) |
+| Toolbar                 | Labeled                    | Icon-only                                       |
+| Tabs                    | Rectangular                | Pill                                            |
+| Window controls         | Native top-right           | Native traffic lights top-left                  |
 
 ---
 

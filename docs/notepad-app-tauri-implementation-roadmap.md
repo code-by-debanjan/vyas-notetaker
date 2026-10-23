@@ -414,17 +414,17 @@ CI-only release process. See [release-preparation.md](release-preparation.md).
 **Status:** tracked below. These are deliberately not represented as implemented
 v1 features. Each item requires its own authorized scenario, tests and push.
 
-| Item | Decision/Dependency | Independent Acceptance Gate |
-| --- | --- | --- |
-| Folder workspace/tree | Q5; Rust-only bounded traversal, symlink policy | Open a chosen folder, navigate files without granting frontend fs access; huge/cyclic trees stay bounded |
-| Find in Files | Q12; folder workspace and worker search | Search only authorized roots with cancellation, limits and stable file results; no silent cross-file writes |
-| External-change watcher | v1.1; decide notify/event policy | Changes prompt non-destructively; never reload dirty text automatically; retain existing pre-save conflict guard |
-| Insert/path-copy final approval | Q8; proposed date/time and path commands already built in Scenario 12 | Owner accepts current contents or specifies replacements; do not add speculative menu entries |
-| UTF-32/additional OEM codecs | Q10; reviewed decoder/encoder | Lossless fixtures and malformed-input tests; unsupported codecs never silently reinterpret/save |
-| View/Help contents | Q26 | Owner defines useful actions; register IDs, shortcuts and accessibility tests before adding menus |
-| Compare merge/accept | Read-only snapshot Compare is implemented | Explicit source-write/undo/conflict design and tests; no implicit mutation of compared files |
-| Linux | Q4; GTK/WebKit and audit-warning review | Native build/install, menus/shortcuts/clipboard/print/recovery and accessibility pass on supported distros |
-| Auto-update | Q31; signing/hosting/key custody and release authorization | Signed HTTPS updates reject tampering/downgrades; no updater until policy approval |
+| Item                            | Decision/Dependency                                                   | Independent Acceptance Gate                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Folder workspace/tree           | Q5; Rust-only bounded traversal, symlink policy                       | Open a chosen folder, navigate files without granting frontend fs access; huge/cyclic trees stay bounded         |
+| Find in Files                   | Q12; folder workspace and worker search                               | Search only authorized roots with cancellation, limits and stable file results; no silent cross-file writes      |
+| External-change watcher         | v1.1; decide notify/event policy                                      | Changes prompt non-destructively; never reload dirty text automatically; retain existing pre-save conflict guard |
+| Insert/path-copy final approval | Q8; proposed date/time and path commands already built in Scenario 12 | Owner accepts current contents or specifies replacements; do not add speculative menu entries                    |
+| UTF-32/additional OEM codecs    | Q10; reviewed decoder/encoder                                         | Lossless fixtures and malformed-input tests; unsupported codecs never silently reinterpret/save                  |
+| View/Help contents              | Q26                                                                   | Owner defines useful actions; register IDs, shortcuts and accessibility tests before adding menus                |
+| Compare merge/accept            | Read-only snapshot Compare is implemented                             | Explicit source-write/undo/conflict design and tests; no implicit mutation of compared files                     |
+| Linux                           | Q4; GTK/WebKit and audit-warning review                               | Native build/install, menus/shortcuts/clipboard/print/recovery and accessibility pass on supported distros       |
+| Auto-update                     | Q31; signing/hosting/key custody and release authorization            | Signed HTTPS updates reject tampering/downgrades; no updater until policy approval                               |
 
 **Tracking done when:** every deferred item has a decision/dependency and a
 testable acceptance gate. **Feature done when:** that item's own authorized work
