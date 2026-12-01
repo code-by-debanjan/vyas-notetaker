@@ -1,6 +1,8 @@
 <div align="center">
 
-# <img src="src-tauri/icons/128x128.png" alt="Vyas logo" width="32" height="32"> Vyas Notetaker
+<img src="src-tauri/icons/128x128@2x.png" alt="Vyas logo" width="160">
+
+# Vyas Notetaker
 
 ### Less clutter. More clarity.
 

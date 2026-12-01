@@ -9030,11 +9030,11 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Cargo: cookie 0.18.2
+## Cargo: cookie 0.18.3
 
 License: MIT OR Apache-2.0
 
-Source: https://crates.io/crates/cookie/0.18.2
+Source: https://crates.io/crates/cookie/0.18.3
 
 ### LICENSE-APACHE
 
@@ -21522,11 +21522,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Cargo: form_urlencoded 1.2.2
+## Cargo: form_urlencoded 1.2.3
 
 License: MIT OR Apache-2.0
 
-Source: https://crates.io/crates/form_urlencoded/1.2.2
+Source: https://crates.io/crates/form_urlencoded/1.2.3
 
 ### LICENSE-APACHE
 
@@ -60108,11 +60108,11 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Cargo: tokio 1.54.0
+## Cargo: tokio 1.54.1
 
 License: MIT
 
-Source: https://crates.io/crates/tokio/1.54.0
+Source: https://crates.io/crates/tokio/1.54.1
 
 ### LICENSE
 
@@ -63898,11 +63898,11 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Cargo: url 2.5.8
+## Cargo: url 2.5.9
 
 License: MIT OR Apache-2.0
 
-Source: https://crates.io/crates/url/2.5.8
+Source: https://crates.io/crates/url/2.5.9
 
 ### LICENSE-APACHE
 
