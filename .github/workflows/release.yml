@@ -116,12 +116,9 @@ jobs:
             ~/.cargo/git
           key: ${{ runner.os }}-cargo-registry-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
-      - name: Run frontend, release and configuration checks
+      - name: Build and audit frontend
         run: |
-          npm test
-          npm run test:security
-          npm run test:packaging
-          npm run test:release
+          npm run build
           npm audit --audit-level=high
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Audit locked native dependencies

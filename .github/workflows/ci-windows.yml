@@ -1,0 +1,68 @@
+name: CI (Windows)
+run-name: Windows CI ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App and package version (major.minor.patch, without v)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate and package Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Select reviewed Rust toolchain
+        run: |
+          rustup toolchain install 1.93.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default 1.93.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: windows-cargo-registry-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - run: npm ci
+      - name: Validate and synchronize the package version
+        run: npm run release:version -- $env:RELEASE_VERSION
+      - name: Build frontend
+        run: npm run build
+      - name: Test native code
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Audit dependencies
+        run: |
+          npm audit --audit-level=high
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo install cargo-audit --locked --version 0.22.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo audit --file src-tauri/Cargo.lock
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Generate third-party notices
+        run: npm run notices
+      - name: Build Windows installers
+        run: npm run tauri -- build --bundles nsis,msi
+      - name: Collect installers, symbols, portable ZIP and checksums
+        run: node scripts/release-assets.mjs collect windows $env:RELEASE_VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vyas-notetaker-windows-${{ github.run_id }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14

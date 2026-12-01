@@ -1,6 +1,6 @@
 <div align="center">
 
-# Vyas Notetaker
+# <img src="src-tauri/icons/128x128.png" alt="Vyas logo" width="32" height="32"> Vyas Notetaker
 
 ### Less clutter. More clarity.
 
@@ -9,62 +9,93 @@ A local, offline plain-text editor for notes, checklists, drafts, and everyday t
 **Tabbed editing · Find & replace · File comparison · Light & dark themes**
 
 [Download](https://github.com/code-by-debanjan/vyas-notetaker/releases) ·
-[Get started](#your-first-note) ·
-[Features](#a-small-editor-with-useful-tools) ·
-[Developer setup](#run-from-source) ·
-[Report a problem](https://github.com/code-by-debanjan/vyas-notetaker/issues)
-
-![Vyas Notetaker in light mode, with a weekly notes document, two rounded and raised tabs, a compact editing toolbar and a document status bar](docs/screenshots/editor-light.png)
-
-*Your text, a few useful tools, and room to think.*
+[Get started](#your-first-note-in-a-minute) ·
+[Features](#a-closer-look) ·
+[Developer setup](#for-developers) ·
+[Report an issue](https://github.com/code-by-debanjan/vyas-notetaker/issues)
 
 </div>
 
-> **Development status:** the v1 implementation roadmap is covered through
-> packaging, but signing and clean-machine/platform acceptance remain incomplete.
-> Published artifacts are unsigned. Save important work explicitly and keep backups.
+![Vyas Notetaker in light mode, with a weekly notes document, two rounded and raised tabs, a compact editing toolbar and a document status bar](docs/screenshots/editor-light.png)
 
-## What is Vyas?
+*Browser-preview screenshot with sample text. Native menus and OS dialogs are not shown.*
 
-Vyas Notetaker is a desktop **plain-text editor** built with Tauri, React,
-TypeScript, and CodeMirror. Use it to capture ideas, edit local text files,
-organise several documents in tabs, or compare two versions of a draft.
+---
 
-It is not a rich-text word processor. Headings and checkboxes in the screenshots
+## Meet Vyas
+
+Vyas Notetaker is a desktop **plain-text editor** for capturing ideas, editing
+local text files, keeping several documents open in tabs, and comparing two
+versions of a draft.
+
+It is a **desktop application**, not a hosted website. Your files and settings
+stay on your device, and everyday use needs no account or backend server.
+It is not a rich-text word processor: headings and checkboxes in the screenshots
 are ordinary text, not rendered formatting or interactive task widgets.
+
+| Explore | What you can do |
+| --- | --- |
+| **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
+| **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
+| **Find & replace** | Search normally, with extended patterns, or with regular expressions; replace one or all matches. |
+| **Compare** | Review two snapshots side by side, highlight differences, and jump between changes. |
+| **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
+| **File tools** | Save a copy, save all documents, reload from disk, rename, reveal the containing folder, or print. |
+| **Sessions & drafts** | Save and load sessions, and optionally cache unsaved text for recovery. |
+| **Comfort** | System, Light, and Dark themes; font-size controls; word wrap; searchable keyboard shortcuts. |
+
+> **Development status:** the v1 roadmap is implemented through packaging, but
+> signing and clean-machine/platform acceptance remain incomplete. Builds are
+> **unsigned**. Save important work explicitly and keep backups.
 
 ## Download and install
 
-Visit **[Releases](https://github.com/code-by-debanjan/vyas-notetaker/releases)**,
-choose a version, and expand **Assets**.
+> **No release is published yet.** The
+> **[Releases page](https://github.com/code-by-debanjan/vyas-notetaker/releases)**
+> will list packages once a release build succeeds. Until then,
+> [build from source](#for-developers).
 
-| Platform / purpose | Download | What to do |
+Open a release, expand **Assets**, and choose the package that fits your needs.
+
+### Windows x64
+
+| Download | Best for | What to do |
 | --- | --- | --- |
-| **Windows installation** | NSIS setup `.exe` or `.msi` | Run either installer; you do not need both. |
-| **Windows portable** | Portable `.zip` | Extract the entire archive and launch the application. WebView2 is required. |
-| **Debian / Ubuntu** | `.deb` | Install with your package manager. |
-| **RPM-based Linux** | `.rpm` | Install with your package manager. |
-| **Linux AppImage** | `.AppImage` | Allow execution in its file properties, then launch it. |
-| **Linux portable** | Portable `.tar.gz` | Extract and run on a system with compatible GTK/WebKitGTK 4.1 libraries. |
-| **Source code** | Source `.zip` / `.tar.gz` | Follow [Run from source](#run-from-source). |
+| **`Vyas Notetaker_<version>_x64-setup.exe`** | Most users | Run the installer and follow its prompts. |
+| **`Vyas Notetaker_<version>_x64_en-US.msi`** | Users who need an MSI installer | Run it instead of the EXE; you do not need both. |
+| **`vyas-notetaker_<version>_windows_x64.zip`** | Running without an installer | Extract the entire ZIP, then launch the application. |
 
-**Not sure which Windows file to choose?** Start with the setup `.exe`.
-The `.wixpdb` file contains MSI installer debugging symbols; ordinary users do
-not need it.
+> **Before you start**
+>
+> - Packages are **unsigned**. Windows may show an unknown-publisher or
+>   SmartScreen warning. Download only from this repository's Releases page and
+>   verify checksums before deciding whether to run a file.
+> - Vyas uses **Microsoft Edge WebView2**. Portable builds need the runtime
+>   already installed.
 
-Windows and Linux are the current GitHub release targets. macOS packaging is
-available locally from source, but is not part of the hosted release matrix.
-Artifact availability depends on a successful release build.
+### Linux x64
+
+| Download | What to do |
+| --- | --- |
+| **`.deb`** (Debian / Ubuntu) | Install with your package manager. |
+| **`.rpm`** (RPM-based distributions) | Install with your package manager. |
+| **`.AppImage`** | Allow execution in its file properties, then launch it. |
+| **Portable `.tar.gz`** | Extract and run on a system with compatible GTK/WebKitGTK 4.1 libraries. |
+
+Linux packages are CI build outputs; distribution-level QA is not claimed.
+macOS packaging is available locally from source, but there is no hosted macOS
+release and signing/notarization is not complete.
+
+**Other release files:** source `.zip` / `.tar.gz` archives are for developers;
+the `.wixpdb` file contains MSI debugging symbols, not an app to launch.
+`SHA256SUMS.txt` lets you verify your downloads.
 
 <details>
-<summary><strong>Unsigned builds and download verification</strong></summary>
+<summary><strong>Verify a download</strong></summary>
 
-Your operating system may warn about an unknown publisher. Download only from
-this repository's Releases page. A prerelease label does not imply signing,
-notarization, or platform certification.
-
-Each release includes `SHA256SUMS.txt`. Compare the entry for your download
-with a locally calculated SHA-256 checksum.
+A prerelease label does not imply signing, notarization, or platform
+certification. Compare the `SHA256SUMS.txt` entry for your download with a
+locally calculated SHA-256 checksum.
 
 On Windows:
 
@@ -80,43 +111,34 @@ sha256sum downloaded-file.AppImage
 
 </details>
 
-## Your first note
+## Your first note in a minute
 
-1. **Create or open a document.** Choose **New** for a blank note or **Open** for
-   an existing text file.
+1. **Open Vyas** and choose **New** for a blank note, or **Open** for an
+   existing text file.
 2. **Start typing.** Use it for a meeting summary, a checklist, a draft, or any
    other plain text.
-3. **Save your work.** Choose **Save**, pick a location, and give the file a name
-   such as `Meeting notes.txt`.
-4. **Keep another note nearby.** Choose **New Tab**, or open another file.
-   Click a tab to switch documents.
+3. **Save your work.** Choose **Save**, pick a location, and name the file, for
+   example `Meeting notes.txt`.
+4. **Keep another note nearby.** Choose **New Tab**, or open another file, and
+   click a tab to switch documents.
 5. **Find something quickly.** Open **Find**, type a phrase, and move through
    the matches.
 6. **Make it comfortable.** Choose a theme in **Preferences**, adjust the font
    size, or enable **Word Wrap** from the Format menu.
 
-The bottom status bar shows your cursor's line and column, text encoding,
-line-ending style, and zoom level.
+The status bar shows your cursor's line and column, text encoding, line-ending
+style, and zoom level.
+
+**Next:** open a second file and try **Compare Files**, or see the
+[keyboard shortcuts](#keyboard-essentials).
 
 > **Use the desktop app for real file work.** Browser preview demonstrates the
 > editor, but native file and clipboard operations require Tauri.
 
-## A small editor with useful tools
+## A closer look
 
-| Feature | What it helps you do |
-| --- | --- |
-| **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
-| **Everyday editing** | Cut, copy, paste, undo, redo, select text, and insert date/time. |
-| **Find & replace** | Search normally, use extended patterns or regular expressions, and replace one or all matches. |
-| **Snapshot comparison** | Review two versions side by side, highlight differences, and jump between changes. |
-| **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported text encodings. |
-| **File tools** | Save a copy, save all documents, reload from disk, rename, reveal the containing folder, or print. |
-| **Sessions & drafts** | Save/load sessions and optionally cache unsaved text for recovery. |
-| **Comfort & navigation** | System, Light, and Dark themes; font-size controls; word wrap; keyboard shortcuts; column selection. |
-
-Native menus follow the operating system. Windows uses native title/menu bars;
-macOS uses the native title bar and global menu. Browser screenshots do not show
-those desktop menu bars.
+Native menus follow the operating system: Windows uses native title/menu bars,
+and macOS uses the native title bar and global menu.
 
 ### Find and replace without losing your place
 
@@ -152,10 +174,11 @@ If the app reports undecodable bytes, use **Save As** to a different file so the
 original remains available. Keep a backup before changing encodings or reloading
 important work from disk.
 
-## Your notes stay local
+## Your work stays local
 
 The editor is designed for offline, local file editing. File contents stay
-local, and clipboard text is not logged or persisted by the app.
+local, and clipboard text is not logged or persisted by the app. See the
+[Security policy](Security.md) for details.
 
 **Draft caching is not encryption.** When enabled, unsaved plaintext drafts are
 cached in per-user application data after a debounce. That can help restore work,
@@ -191,6 +214,19 @@ Native file operations, desktop menus, and OS dialogs are not shown.*
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
 
+## Know the current limits
+
+- Vyas is a **plain-text** editor; there is no rich-text formatting.
+- Drafts are cached as **unencrypted plaintext** when caching is enabled, and
+  recovery is best-effort.
+- Sessions are capped at 50 tabs. UTF-32 and additional OEM code pages are
+  backlog items, and the macOS ANSI policy is provisional.
+- Very long lines may disable word wrapping; the app shows a warning.
+- Find in Files and other v2 items are tracked in the
+  [roadmap](docs/notepad-app-tauri-implementation-roadmap.md), not shipped.
+- Signing, notarization, clean-machine installation checks, and native
+  assistive-technology testing are pending. See the [roadmap](docs/notepad-app-tauri-implementation-roadmap.md).
+
 ## Troubleshooting
 
 | Problem | What to check |
@@ -208,10 +244,30 @@ with your app version, operating system, steps to reproduce, and the error
 message. Remove private text, paths, and other sensitive information from sample
 files and screenshots.
 
-## Run from source
+## Help and documentation
+
+| Looking for… | Start here |
+| --- | --- |
+| A bug report or feature request | [GitHub issues](https://github.com/code-by-debanjan/vyas-notetaker/issues) |
+| Product and interface direction | [Design](docs/Design.md) |
+| Architecture and behaviour | [Technical specification](docs/notepad-app-tauri-technical-spec.md) |
+| Milestones and acceptance criteria | [Implementation roadmap](docs/notepad-app-tauri-implementation-roadmap.md) |
+| Release status and process | [Release preparation](docs/release-preparation.md) |
+| Security guidance and reporting | [Security policy](Security.md) |
+| Project licence | [MIT licence](LICENSE) |
+
+Dependencies retain their own licences; packaging generates third-party notices
+for distribution.
+
+---
+
+## For developers
+
+Vyas uses **Tauri 2 + React + TypeScript**, with CodeMirror 6 for editing and a
+Rust native layer for files and sessions.
 
 <details>
-<summary><strong>Developer setup, validation, packaging, and releases</strong></summary>
+<summary><strong>Set up, run, and test locally</strong></summary>
 
 ### Prerequisites
 
@@ -258,7 +314,34 @@ and writes SHA-256 checksums under `src-tauri/target/release/bundle`.
 Install the required audit tools, including `cargo-audit`, before packaging.
 Unsigned local builds are development artifacts, not production certification.
 
-### Publish a GitHub release
+On Windows, the [PowerShell helpers](powershell-scripts/) check prerequisites,
+start the app, and build local packages:
+
+```powershell
+.\powershell-scripts\prerequisites.ps1
+.\powershell-scripts\run-app.ps1
+.\powershell-scripts\build-app.ps1
+```
+
+Run `npm ci` first. The build helper also requires `cargo-audit`, prompts for a
+version (or accepts `-Version 1.2.3`), and synchronizes the project version
+files. It writes unsigned installers, a portable ZIP, and checksums under
+`artifacts\vyas-notetaker_<version>`; it refuses to overwrite an existing
+output folder. The prerequisite checker does not install software.
+
+The manually run **CI (Windows)** workflow builds and audits the frontend and
+native dependencies, runs Rust tests, and uploads unsigned Windows packages and
+checksums as a workflow artifact. Enter a `major.minor.patch` version without a
+`v` prefix. Version changes are confined to the workflow checkout; CI does not
+publish a release.
+
+The JavaScript tests under `tests/` are local and excluded from version control,
+so neither CI nor the release workflow runs them on a clean checkout.
+
+</details>
+
+<details>
+<summary><strong>Publish a GitHub release</strong></summary>
 
 1. Open **Actions > Build and Release > Run workflow** on the default branch.
 2. Enter a required `major.minor.patch` version **without** a `v` prefix.
@@ -281,19 +364,9 @@ clean-machine/platform QA are separate release gates.
 
 </details>
 
-## Project resources
-
-- [Design](docs/Design.md) — product and interface direction.
-- [Technical specification](docs/notepad-app-tauri-technical-spec.md) — architecture and behaviour.
-- [Implementation roadmap](docs/notepad-app-tauri-implementation-roadmap.md) — milestones and acceptance criteria.
-- [Security policy](Security.md) — security guidance and reporting.
-- [Issues](https://github.com/code-by-debanjan/vyas-notetaker/issues) — bugs and feature requests.
-
 ## Licence
 
 Vyas Notetaker is released under the **[MIT licence](LICENSE)**.
-Dependencies retain their own licences; packaging generates third-party notices
-for distribution.
 
 Built with **Tauri 2 · Rust · React · TypeScript · CodeMirror 6**.
 
