@@ -316,8 +316,10 @@ and writes SHA-256 checksums under `src-tauri/target/release/bundle`.
 Install the required audit tools, including `cargo-audit`, before packaging.
 Unsigned local builds are development artifacts, not production certification.
 
-On Windows, the [PowerShell helpers](powershell-scripts/) check prerequisites,
-start the app, and build local packages:
+On Windows and macOS, the [PowerShell helpers](powershell-scripts/) check
+prerequisites, start the app, and build local packages. On macOS, run them with
+PowerShell 7 (`pwsh`); the prerequisite checker installs it with Homebrew
+(`brew install --cask powershell`) when it is missing.
 
 ```powershell
 .\powershell-scripts\prerequisites.ps1
@@ -327,9 +329,12 @@ start the app, and build local packages:
 
 Run `npm ci` first. The build helper also requires `cargo-audit`, prompts for a
 version (or accepts `-Version 1.2.3`), and synchronizes the project version
-files. It writes unsigned installers, a portable ZIP, and checksums under
-`artifacts\vyas-notetaker_<version>`; it refuses to overwrite an existing
-output folder. The prerequisite checker does not install software.
+files. On Windows it writes unsigned installers, a portable ZIP, and checksums
+under `artifacts\vyas-notetaker_<version>`; on macOS it writes an unsigned DMG
+and checksums to the same folder. It refuses to overwrite an existing output
+folder. On Windows, the prerequisite checker does not install software.
+macOS builds are not signed or notarized, and they have not been verified on a
+clean Mac.
 
 The manually run **CI (Windows)** workflow builds and audits the frontend and
 native dependencies, runs Rust tests, and uploads unsigned Windows packages and
