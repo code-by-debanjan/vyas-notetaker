@@ -4,8 +4,9 @@ import { requestUnsaved, type Decision } from "../../state/confirmation";
 import { saveDocument, withFileOperation } from "./file";
 import { completeClose, isMac } from "../../platform/ipc";
 import { commands } from "../registry";
-import { useUI } from "../../state/ui";
-import { ensureHydrated, flushRecovery } from "../../platform/recovery";
+import { reportError, useUI } from "../../state/ui";
+import { useSettings } from "../../state/settings";
+import { ensureHydrated, flushRecovery, recoveryReady } from "../../platform/recovery";
 import { flushSettings } from "../../platform/settings";
 
 export async function approveClose(ids: string[], ask: (name: string) => Promise<Decision> = requestUnsaved,
@@ -37,6 +38,11 @@ export function setupCloseCommands() {
     return id ? closeTab(id) : Promise.resolve(false);
   }, enabled: () => !useUI.getState().busy && !!useDocuments.getState().document });
   const closeApplication = (quit: boolean) => withFileOperation(async () => {
+    if (await retainSession()) {
+      await flushSettings();
+      await completeClose(quit);
+      return true;
+    }
     const ids = useDocuments.getState().documents.map(document => document.id);
     if (!(await approveClose(ids))) return false;
     if (isMac && !quit) { useDocuments.getState().openMany([], true); useDocuments.getState().add(); }
@@ -47,6 +53,11 @@ export function setupCloseCommands() {
   });
   commands.register("app.quit", { run: () => closeApplication(true), enabled: () => !useUI.getState().busy });
   commands.register("app.closeWindow", { run: () => closeApplication(false), enabled: () => !useUI.getState().busy });
+}
+// Keeps open tabs and unsaved text for the next launch; returns false when the caller must ask the user instead.
+export async function retainSession(persist: () => Promise<void> = flushRecovery): Promise<boolean> {
+  if (!useSettings.getState().draftCaching || !recoveryReady()) return false;
+  try { await persist(); return true; } catch (error) { reportError(error); return false; }
 }
 export async function approveBatch(ids: string[]) {
   for (const id of ids) if (useDocuments.getState().documents.find(document => document.id === id)?.pending) await ensureHydrated(id);

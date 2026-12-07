@@ -5,7 +5,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 const fakeBackend = readFileSync(fileURLToPath(new URL("./fake-tauri.js", import.meta.url)), "utf8");
 const shortcuts = JSON.parse(readFileSync(fileURLToPath(new URL("../../shared/shortcuts.json", import.meta.url)), "utf8")) as Record<string, unknown>;
 
-type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string> };
+type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string>; settings?: unknown };
 declare global { interface Window { __FAKE__: any } }
 
 class App {
@@ -16,6 +16,7 @@ class App {
       const fake = window.__FAKE__;
       for (const [path, text] of Object.entries(seed.files ?? {})) fake.files.set(path, text);
       fake.workspace = seed.workspace ?? null;
+      fake.settings = seed.settings ?? null;
       for (const [id, text] of Object.entries(seed.drafts ?? {})) fake.drafts.set(id, text);
     }, seed);
     await this.page.goto("/");
@@ -405,12 +406,31 @@ test.describe("Closing", () => {
     await expect.poll(() => app.tabNames()).toEqual([]);
     await expect(app.page.getByRole("button", { name: "New file" })).toBeVisible();
   });
-  test("quit with unsaved changes asks and then closes", async ({ app }) => {
-    await app.boot();
+  test("quit with draft caching disabled asks and then closes", async ({ app }) => {
+    await app.boot({ settings: { wordWrap: false, fontSize: 14, theme: "system", draftCaching: false } });
     await app.type("unsaved");
     await app.menu("app.quit");
     await app.unsavedDialog.getByRole("button", { name: "Don't Save" }).click();
     await expect.poll(() => app.page.evaluate(() => window.__FAKE__.closed)).toBe("quit");
+  });
+  for (const kind of ["app.quit", "app.closeWindow"]) test(`${kind} retains open tabs and unsaved text for the next launch`, async ({ app }) => {
+    await app.boot();
+    await app.type("unsaved scratch");
+    await app.open("C:\\notes\\a.txt", "on disk");
+    await app.type(" + edit");
+    await app.menu("file.new");
+    await app.tab("a.txt").click();
+    await app.menu(kind);
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.closed)).toBe(kind === "app.quit" ? "quit" : "window");
+    await expect(app.unsavedDialog).toHaveCount(0);
+    const saved = await app.page.evaluate(() => ({ workspace: window.__FAKE__.workspace, drafts: Object.fromEntries(window.__FAKE__.drafts) }));
+
+    const next = new App(await app.page.context().newPage());
+    await next.boot({ files: { "C:\\notes\\a.txt": "on disk" }, workspace: saved.workspace, drafts: saved.drafts });
+    expect(await next.tabNames()).toEqual(["Untitled-1", "a.txt", "Untitled-3"]);
+    await next.expectActive("a.txt"); await next.expectText("on disk + edit"); await next.expectDirty("a.txt");
+    await next.tab("Untitled-1").click(); await next.expectText("unsaved scratch"); await next.expectDirty("Untitled-1");
+    await next.tab("Untitled-3").click(); await next.expectText(""); await next.expectClean("Untitled-3");
   });
 });
 

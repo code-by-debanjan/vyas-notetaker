@@ -187,6 +187,11 @@ cached in per-user application data after a debounce. That can help restore work
 but cannot guarantee recovery before the debounce completes or after a storage
 failure.
 
+While draft caching is on, closing the window or quitting does not ask to save.
+Your open tabs and their unsaved text, including untitled tabs, are reopened the
+next time you start the app. With caching off, the app asks about each unsaved
+tab before it closes.
+
 Open **Preferences** and turn off **Cache unsaved drafts (plaintext)** if you
 do not want that caching. Explicit saves and separate backups remain important.
 

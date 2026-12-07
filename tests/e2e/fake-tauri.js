@@ -85,7 +85,15 @@
     "persist_workspace": body => {
       const view = body instanceof Uint8Array ? body : new Uint8Array(body);
       const size = new DataView(view.buffer, view.byteOffset, view.byteLength).getUint32(0, true);
-      fake.workspace = JSON.parse(decoder.decode(view.slice(4, 4 + size)));
+      const workspace = JSON.parse(decoder.decode(view.slice(4, 4 + size)));
+      let offset = 4 + size;
+      for (const tab of workspace.tabs) {
+        if (tab.draftLength !== undefined) { fake.drafts.set(tab.id, decoder.decode(view.slice(offset, offset + tab.draftLength))); offset += tab.draftLength; }
+        tab.hasDraft = workspace.draftCaching && tab.isDirty && (tab.draftLength !== undefined || (tab.hasDraft && fake.drafts.has(tab.id)));
+        delete tab.draftLength;
+      }
+      for (const id of [...fake.drafts.keys()]) if (!workspace.tabs.some(tab => tab.id === id && tab.hasDraft)) fake.drafts.delete(id);
+      fake.workspace = workspace;
       return null;
     },
     "load_workspace": () => {
