@@ -483,6 +483,61 @@ test.describe("Format and preferences", () => {
   });
 });
 
+// Real keystrokes, not menu events: on Windows WebView2 never forwards keys to native menu accelerators.
+test.describe("Keyboard shortcuts from the editor", () => {
+  test("Ctrl+N and Ctrl+T add exactly one tab each, Ctrl+W closes", async ({ app }) => {
+    await app.boot();
+    await app.page.locator(".cm-content").click();
+    await app.page.keyboard.press("Control+n");
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1", "Untitled-2"]);
+    await app.page.keyboard.press("Control+t");
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1", "Untitled-2", "Untitled-3"]);
+    await app.page.keyboard.press("Control+w");
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1", "Untitled-2"]);
+  });
+  test("Ctrl+O opens and Ctrl+S saves", async ({ app }) => {
+    await app.boot();
+    await app.writeDisk("C:\\notes\\k.txt", "key");
+    await app.queueDialog("C:\\notes\\k.txt");
+    await app.page.locator(".cm-content").click();
+    await app.page.keyboard.press("Control+o");
+    await app.expectActive("k.txt"); await app.expectText("key");
+    await app.type("s");
+    await app.page.keyboard.press("Control+s");
+    await expect.poll(() => app.disk("C:\\notes\\k.txt")).toBe("keys");
+    await app.expectClean("k.txt");
+  });
+  test("Ctrl+H opens Find and Replace, F3 finds next", async ({ app }) => {
+    await app.boot();
+    await app.type("cat dog cat");
+    await app.page.keyboard.press("Control+h");
+    const dialog = app.page.getByRole("dialog", { name: "Find and Replace" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Find", { exact: true }).fill("cat");
+    await expect(dialog.locator("output")).toHaveText("2 matches");
+    await app.page.keyboard.press("F3");
+    await expect(app.page.locator(".search-match.current")).toHaveCount(1);
+  });
+  test("Ctrl+= and Ctrl+0 change the font size", async ({ app }) => {
+    await app.boot();
+    const size = () => app.page.evaluate(() => document.documentElement.style.getPropertyValue("--editor-size"));
+    await app.page.locator(".cm-content").click();
+    await app.page.keyboard.press("Control+=");
+    await expect.poll(size).toBe("16px");
+    await app.page.keyboard.press("Control+0");
+    await expect.poll(size).toBe("14px");
+  });
+  test("a disabled shortcut (Ctrl+R on an untitled tab) is swallowed, not passed to the webview", async ({ app }) => {
+    await app.boot();
+    await app.type("keep me");
+    await app.page.evaluate(() => { (window as any).__marker = 1; });
+    await app.page.keyboard.press("Control+r");
+    await app.page.waitForTimeout(300);
+    expect(await app.page.evaluate(() => (window as any).__marker)).toBe(1);
+    await app.expectText("keep me");
+  });
+});
+
 // Smoke test: every registered command, as fired by the native menu, must run without crashing the app.
 const skipped = new Set(["tab.activate", "tab.reorder", "search.query", "preferences.theme", "preferences.drafts"]);
 test.describe("Every command runs without crashing", () => {
