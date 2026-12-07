@@ -44,5 +44,8 @@ opt-level = 3
 panic = "abort"
 strip = true
 
+[profile.release.build-override]
+strip = "none"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Globalization"] }

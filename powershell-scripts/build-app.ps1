@@ -57,6 +57,7 @@ try {
         $installers += $file
     }
 
+    New-Item -ItemType Directory -Path $output | Out-Null
     foreach ($installer in $installers) { Copy-Item -LiteralPath $installer -Destination $output }
     if ($isWindowsHost) {
         $release = Join-Path $root 'src-tauri\target\release'
