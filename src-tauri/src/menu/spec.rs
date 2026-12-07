@@ -7,17 +7,18 @@ fn shortcut(id: &str) -> Option<String> {
     let platform = if cfg!(target_os = "macos") { "mac" } else { "win" };
     source[id][platform].as_str().map(String::from)
 }
+
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let mut entries = HashMap::new();
     let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
-        // On Windows the webview handles menu shortcuts (see src/editor/keymap.ts); the label still shows them.
+        // Non-macOS local shortcuts stay in the label; macOS uses native accelerators for aligned display.
         let local = cfg!(windows) || id.starts_with("edit.") || ["tab.next", "tab.previous"].contains(&id);
-        let text = if local {
-            shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string())
-        } else { label.to_string() };
+        let native_accelerator = !local || cfg!(target_os = "macos");
+        let text = if native_accelerator { label.to_string() }
+            else { shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string()) };
         let mut builder = MenuItemBuilder::with_id(id, text).enabled(enabled);
         if let Some(key) = shortcut(id) {
-            if !local { builder = builder.accelerator(key); }
+            if native_accelerator { builder = builder.accelerator(key); }
         }
         let result = builder.build(app)?;
         entries.insert(id.to_string(), Entry::Item(result.clone()));

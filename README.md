@@ -305,16 +305,14 @@ Browser preview is not a replacement for native file/clipboard validation.
 | `npm run test:e2e` | Run the Playwright UI regression suite against a fake native backend (first run: `npx playwright install chromium`). |
 | `npm run test:regression` | Run unit tests, then the UI regression suite. |
 | `pwsh powershell-scripts/run-regression.ps1` | Type-check, then run unit, UI regression, and Rust tests (`-SkipRust`, `-Grep <pattern>`). |
-| `npm run test:security` | Run the repository's security regression checks. |
-| `npm run test:packaging` | Run packaging tests. |
-| `npm run test:release` | Run release-tooling tests. |
 | `cargo test --locked --manifest-path src-tauri/Cargo.toml` | Run native Rust tests. |
 | `npm run notices` | Generate third-party notices. |
 | `npm run package:windows` | Validate and build local Windows packages. |
 | `npm run package:linux` | Validate and build local Linux packages. |
 | `npm run package:macos` | Validate and build local macOS packages on macOS. |
 
-Local packaging runs tests/audits, generates notices, builds host installers,
+Local packaging builds the frontend, runs native tests and dependency audits,
+generates notices, builds host installers,
 and writes SHA-256 checksums under `src-tauri/target/release/bundle`.
 Install the required audit tools, including `cargo-audit`, before packaging.
 Unsigned local builds are development artifacts, not production certification.

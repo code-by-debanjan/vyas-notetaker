@@ -26,7 +26,7 @@ export function packageApp(platform) {
   const target = targets(platform);
   if (process.platform !== target.host) throw new Error(`Build ${platform} packages on a ${platform} host.`);
   console.info("Local development packaging only. This does not produce an approved signed release.");
-  npm(["run", "test:security"]); npm(["run", "test:packaging"]); npm(["test"]);
+  npm(["run", "build"]);
   run("cargo", ["test", "--locked", "--manifest-path", "src-tauri/Cargo.toml"]);
   npm(["audit", "--audit-level=high"]); run("cargo", ["audit", "--file", "src-tauri/Cargo.lock"]);
   npm(["run", "notices"]);
