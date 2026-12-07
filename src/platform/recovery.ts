@@ -31,6 +31,7 @@ export function recoveryPacket(discarded = new Set<string>()) {
   let offset = header.length + 4; for (const draft of drafts) { packet.set(draft, offset); offset += draft.length; }
   return packet;
 }
+export function recoveryReady() { return installed && native; }
 export async function flushRecovery(discarded = new Set<string>()) {
   if (!installed || !native) return;
   const packet = recoveryPacket(discarded);
