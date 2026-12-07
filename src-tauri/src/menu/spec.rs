@@ -10,7 +10,8 @@ fn shortcut(id: &str) -> Option<String> {
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let mut entries = HashMap::new();
     let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
-        let local = id.starts_with("edit.") || ["tab.next", "tab.previous"].contains(&id);
+        // On Windows the webview handles menu shortcuts (see src/editor/keymap.ts); the label still shows them.
+        let local = cfg!(windows) || id.starts_with("edit.") || ["tab.next", "tab.previous"].contains(&id);
         let text = if local {
             shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string())
         } else { label.to_string() };

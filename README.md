@@ -302,6 +302,9 @@ Browser preview is not a replacement for native file/clipboard validation.
 | --- | --- |
 | `npm run build` | Type-check and bundle the frontend. |
 | `npm test` | Run the frontend test suite. |
+| `npm run test:e2e` | Run the Playwright UI regression suite against a fake native backend (first run: `npx playwright install chromium`). |
+| `npm run test:regression` | Run unit tests, then the UI regression suite. |
+| `pwsh powershell-scripts/run-regression.ps1` | Type-check, then run unit, UI regression, and Rust tests (`-SkipRust`, `-Grep <pattern>`). |
 | `npm run test:security` | Run the repository's security regression checks. |
 | `npm run test:packaging` | Run packaging tests. |
 | `npm run test:release` | Run release-tooling tests. |

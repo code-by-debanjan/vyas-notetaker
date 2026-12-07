@@ -10,6 +10,7 @@ import type { Diff } from "../state/compare";
 
 export const native = isTauri();
 export const isMac = native ? platform() === "macos" : navigator.platform.startsWith("Mac");
+export const isWindows = native ? platform() === "windows" : navigator.platform.startsWith("Win");
 export type MenuPatch = { id: string; enabled?: boolean; checked?: boolean };
 export const setMenuState = (patch: MenuPatch[]) => native
   ? invoke<void>("set_menu_state", { patch }) : Promise.resolve();
