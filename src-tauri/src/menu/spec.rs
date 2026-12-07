@@ -8,28 +8,17 @@ fn shortcut(id: &str) -> Option<String> {
     source[id][platform].as_str().map(String::from)
 }
 
-fn display_shortcut(shortcut: &str, mac: bool) -> String {
-    if !mac {
-        return shortcut.to_string();
-    }
-    shortcut
-        .replace("Cmd+", "⌘")
-        .replace("Alt+", "⌥")
-        .replace("Shift+", "⇧")
-        .replace("Ctrl+", "⌃")
-}
-
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let mut entries = HashMap::new();
     let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
-        // On Windows the webview handles menu shortcuts (see src/editor/keymap.ts); the label still shows them.
+        // Non-macOS local shortcuts stay in the label; macOS uses native accelerators for aligned display.
         let local = cfg!(windows) || id.starts_with("edit.") || ["tab.next", "tab.previous"].contains(&id);
-        let text = if local {
-            shortcut(id).map(|key| format!("{label}\t{}", display_shortcut(&key, cfg!(target_os = "macos")))).unwrap_or_else(|| label.to_string())
-        } else { label.to_string() };
+        let native_accelerator = !local || cfg!(target_os = "macos");
+        let text = if native_accelerator { label.to_string() }
+            else { shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string()) };
         let mut builder = MenuItemBuilder::with_id(id, text).enabled(enabled);
         if let Some(key) = shortcut(id) {
-            if !local { builder = builder.accelerator(key); }
+            if native_accelerator { builder = builder.accelerator(key); }
         }
         let result = builder.build(app)?;
         entries.insert(id.to_string(), Entry::Item(result.clone()));
@@ -131,20 +120,4 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     app.manage(Registry(entries));
     app.set_menu(menu)?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::display_shortcut;
-
-    #[test]
-    fn mac_shortcuts_use_native_modifier_symbols() {
-        assert_eq!(display_shortcut("Cmd+Shift+]", true), "⌘⇧]");
-        assert_eq!(display_shortcut("Alt+Shift+B", true), "⌥⇧B");
-    }
-
-    #[test]
-    fn non_mac_shortcuts_keep_textual_modifiers() {
-        assert_eq!(display_shortcut("Ctrl+Shift+Tab", false), "Ctrl+Shift+Tab");
-    }
 }
