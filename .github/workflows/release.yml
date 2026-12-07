@@ -31,11 +31,11 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -64,8 +64,12 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
           if ! git diff --cached --quiet; then
+            # The default branch only accepts pull requests, so the version bump lives on a release branch
+            # that is built and tagged; merge it back through a pull request afterwards.
+            RELEASE_BRANCH="release/v$RELEASE_VERSION"
             git commit -m "chore(release): v$RELEASE_VERSION [skip ci]"
-            git push origin "HEAD:$DEFAULT_BRANCH"
+            git push --force origin "HEAD:refs/heads/$RELEASE_BRANCH"
+            echo "::notice title=Sync version to $DEFAULT_BRANCH::Open a pull request from $RELEASE_BRANCH: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$DEFAULT_BRANCH...$RELEASE_BRANCH?expand=1"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -93,10 +97,10 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: '1'
       NO_STRIP: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -109,7 +113,7 @@ jobs:
         run: |
           rustup toolchain install 1.93.1 --profile minimal
           rustup default 1.93.1
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -136,7 +140,7 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.platform }}
           RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         run: node scripts/release-assets.mjs collect "$RELEASE_PLATFORM" "$RELEASE_VERSION"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-${{ matrix.platform }}
           path: release-assets/*
@@ -150,15 +154,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: release-*
           merge-multiple: true

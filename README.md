@@ -361,15 +361,17 @@ so neither CI nor the release workflow runs them on a clean checkout.
 3. Choose whether to publish a prerelease; this is enabled by default.
 4. Wait for the Windows and Linux jobs to succeed.
 
-The workflow synchronizes npm, Cargo, Tauri, and lockfile versions, commits
-version changes when needed, and builds that exact commit. It then tags and
-publishes only after both builds pass. Existing tags are rejected.
+The workflow synchronizes npm, Cargo, Tauri, and lockfile versions. When they
+change, it commits the bump to a `release/v<version>` branch (the default
+branch only accepts pull requests) and builds that exact commit. It then tags
+and publishes only after both builds pass. Existing tags are rejected.
 MSI version limits apply: major/minor at most 255 and patch at most 65535.
 
 Assets include Windows installers, real WiX symbols and portable ZIP; Linux
 packages and portable TAR.GZ; source ZIP/TAR.GZ; and `SHA256SUMS.txt`.
 Ordinary pushes, pull requests, and tag pushes do **not** trigger builds.
-Branch rules must allow the workflow's version commit.
+After publishing, merge the `release/v<version>` branch into the default branch
+through a pull request; the run summary links to it.
 
 No signing keys or personal access tokens are required for the default workflow.
 Artifacts remain unsigned; signing, notarization, licence review, and
