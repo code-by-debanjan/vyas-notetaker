@@ -12,12 +12,16 @@ export function EditorHost() {
     let activeId = useDocuments.getState().document!.id;
     const view = new EditorView({ parent: host.current!, state: useDocuments.getState().document!.state,
       dispatchTransactions(transactions, editor) {
+        // Store listeners can run before this view has synced, so a transaction may be built on a stale
+        // state (another tab, or a state a command already replaced). Writing it back would clobber the store.
+        const held = useDocuments.getState().documents.find(document => document.id === activeId);
+        if (!held || editor.state !== held.state) { sync(); return; }
         editor.update(transactions);
-        useDocuments.getState().updateState(editor.state);
+        useDocuments.getState().updateState(editor.state, activeId);
       },
     });
-    const unsubscribe = useDocuments.subscribe(store => {
-      const document = store.document;
+    const sync = () => {
+      const document = useDocuments.getState().document;
       if (!document || view.state === document.state) return;
       const switched = activeId !== document.id;
       const scroll = !switched ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : document.scroll;
@@ -28,12 +32,14 @@ export function EditorHost() {
       view.scrollDOM.scrollTop = scroll.top;
       view.scrollDOM.scrollLeft = scroll.left;
       if (!switched) view.dispatch({ effects: EditorView.scrollIntoView(document.state.selection.main.head) });
-    });
+    };
+    const unsubscribe = useDocuments.subscribe(sync);
     const settings = useSettings.subscribe(store => {
+      sync();
       view.dispatch({ effects: wrapCompartment.reconfigure(store.wordWrap && !hasLongLine(view.state.doc.toString()) ? EditorView.lineWrapping : []) });
     });
     const search = useSearch.subscribe((state, previous) => {
-      if (state.matches !== previous.matches || state.active !== previous.active) view.dispatch({ effects: refreshHighlights.of() });
+      if (state.matches !== previous.matches || state.active !== previous.active) { sync(); view.dispatch({ effects: refreshHighlights.of() }); }
     });
     const scroll = () => useDocuments.getState().setScroll(activeId, view.scrollDOM.scrollTop, view.scrollDOM.scrollLeft);
     view.scrollDOM.addEventListener("scroll", scroll, { passive: true });

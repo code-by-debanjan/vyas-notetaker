@@ -1,0 +1,501 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { test as base, expect, type Page } from "@playwright/test";
+
+const fakeBackend = readFileSync(fileURLToPath(new URL("./fake-tauri.js", import.meta.url)), "utf8");
+const shortcuts = JSON.parse(readFileSync(fileURLToPath(new URL("../../shared/shortcuts.json", import.meta.url)), "utf8")) as Record<string, unknown>;
+
+type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string> };
+declare global { interface Window { __FAKE__: any } }
+
+class App {
+  constructor(readonly page: Page) {}
+  async boot(seed: Seed = {}) {
+    await this.page.addInitScript({ content: fakeBackend });
+    await this.page.addInitScript(seed => {
+      const fake = window.__FAKE__;
+      for (const [path, text] of Object.entries(seed.files ?? {})) fake.files.set(path, text);
+      fake.workspace = seed.workspace ?? null;
+      for (const [id, text] of Object.entries(seed.drafts ?? {})) fake.drafts.set(id, text);
+    }, seed);
+    await this.page.goto("/");
+    await expect(this.page.getByText("Loading document...")).toHaveCount(0);
+    await expect(this.page.locator(".cm-content")).toBeVisible();
+  }
+  get tablist() { return this.page.getByRole("tablist", { name: "Open documents" }); }
+  tab(name: string) { return this.tablist.getByRole("tab").filter({ has: this.page.locator(".tab-name", { hasText: new RegExp(`^${name.replace(/[.]/g, "\\.")}$`) }) }); }
+  async tabNames() { return this.tablist.locator(".tab-name").allTextContents(); }
+  async expectClean(name: string) { await expect(this.tab(name)).toHaveAttribute("aria-label", name); }
+  async expectDirty(name: string) { await expect(this.tab(name)).toHaveAttribute("aria-label", `${name}, unsaved changes`); }
+  async expectActive(name: string) { await expect(this.tab(name)).toHaveAttribute("aria-selected", "true"); }
+  editorText() {
+    return this.page.evaluate(() => [...document.querySelectorAll(".cm-content .cm-line")].map(line => line.textContent).join("\n"));
+  }
+  async expectText(text: string) { await expect.poll(() => this.editorText()).toBe(text); }
+  button(label: string) { return this.page.getByRole("toolbar", { name: "Document commands" }).getByRole("button", { name: label, exact: true }); }
+  async menu(id: string) { await this.page.evaluate(id => window.__FAKE__.emit("menu://command", id), id); }
+  async type(text: string) {
+    await this.page.locator(".cm-content").click();
+    await this.page.keyboard.press("Control+End");
+    await this.page.keyboard.type(text);
+  }
+  async writeDisk(path: string, text: string) { await this.page.evaluate(([path, text]) => window.__FAKE__.writeDisk(path, text), [path, text]); }
+  async queueDialog(...paths: (string | null)[]) { await this.page.evaluate(paths => window.__FAKE__.queueDialog(...paths), paths); }
+  disk(path: string) { return this.page.evaluate(path => window.__FAKE__.files.get(path) ?? null, path); }
+  calls(cmd: string) { return this.page.evaluate(cmd => window.__FAKE__.callsTo(cmd).length, cmd); }
+  async open(path: string, text?: string) {
+    if (text !== undefined) await this.writeDisk(path, text);
+    await this.queueDialog(path);
+    await this.button("Open...").click();
+    await this.expectActive(path.split(/[\\/]/).pop()!);
+  }
+  get errorDialog() { return this.page.getByRole("dialog", { name: "File operation failed" }); }
+  get unsavedDialog() { return this.page.getByRole("dialog", { name: "Save changes?" }); }
+}
+
+const test = base.extend<{ app: App }>({
+  app: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await use(new App(page));
+    expect(errors, "uncaught page errors").toEqual([]);
+  },
+});
+
+test.describe("Issue 1: opening files", () => {
+  test("opens a file with its own content and a clean tab", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\alpha.txt", "alpha line 1\nalpha line 2");
+    await app.expectText("alpha line 1\nalpha line 2");
+    await app.expectClean("alpha.txt");
+    expect(await app.tabNames()).toEqual(["Untitled-1", "alpha.txt"]);
+  });
+  test("opening several files keeps every file's content", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\one.txt", "first");
+    await app.open("C:\\notes\\two.txt", "second");
+    await app.open("C:\\notes\\three.txt", "third");
+    for (const [name, text] of [["one.txt", "first"], ["two.txt", "second"], ["three.txt", "third"]]) {
+      await app.tab(name).click(); await app.expectText(text); await app.expectClean(name);
+    }
+  });
+  test("re-opening an already open file focuses its tab", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\alpha.txt", "alpha");
+    await app.tab("Untitled-1").click();
+    await app.open("C:\\notes\\alpha.txt");
+    expect(await app.tabNames()).toEqual(["Untitled-1", "alpha.txt"]);
+    await app.expectText("alpha");
+  });
+  test("cancelling the Open dialog changes nothing", async ({ app }) => {
+    await app.boot();
+    await app.queueDialog(null);
+    await app.button("Open...").click();
+    await expect.poll(() => app.calls("choose_file_path")).toBe(1);
+    expect(await app.tabNames()).toEqual(["Untitled-1"]);
+  });
+  test("Open from the native menu and CRLF files", async ({ app }) => {
+    await app.boot();
+    await app.writeDisk("C:\\notes\\win.txt", "a\r\nb");
+    await app.queueDialog("C:\\notes\\win.txt");
+    await app.menu("file.open");
+    await app.expectActive("win.txt");
+    await app.expectText("a\nb");
+    await expect(app.page.locator(".status-bar")).toContainText("CRLF");
+  });
+  test("opens files passed by the OS (file association)", async ({ app }) => {
+    await app.boot();
+    await app.page.evaluate(() => { window.__FAKE__.writeDisk("C:\\os\\assoc.txt", "from explorer"); window.__FAKE__.openFromOs("C:\\os\\assoc.txt"); });
+    await app.expectActive("assoc.txt");
+    await app.expectText("from explorer");
+  });
+  test("a read failure shows an error and the app stays usable", async ({ app }) => {
+    await app.boot();
+    await app.queueDialog("C:\\notes\\missing.txt");
+    await app.button("Open...").click();
+    await expect(app.errorDialog).toBeVisible();
+    await app.errorDialog.getByRole("button", { name: "Close" }).click();
+    await app.open("C:\\notes\\ok.txt", "ok");
+    await app.expectText("ok");
+  });
+});
+
+test.describe("Issue 2: saving files", () => {
+  test("Save writes an edited file to disk and clears the dirty marker", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\alpha.txt", "alpha");
+    await app.type(" edited");
+    await app.expectDirty("alpha.txt");
+    await app.button("Save").click();
+    await expect.poll(() => app.disk("C:\\notes\\alpha.txt")).toBe("alpha edited");
+    await app.expectClean("alpha.txt");
+    await expect(app.page.locator(".save-notice")).toHaveText("Saved");
+  });
+  test("Ctrl+S saves the active file", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\alpha.txt", "alpha");
+    await app.type("!");
+    await app.menu("file.save");
+    await expect.poll(() => app.disk("C:\\notes\\alpha.txt")).toBe("alpha!");
+  });
+  test("saving an untitled document asks for a path and renames the tab", async ({ app }) => {
+    await app.boot();
+    await app.type("brand new");
+    await app.queueDialog("C:\\notes\\new.txt");
+    await app.button("Save").click();
+    await expect.poll(() => app.disk("C:\\notes\\new.txt")).toBe("brand new");
+    await app.expectClean("new.txt");
+  });
+  test("Save As writes to a new path, keeps the original", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\alpha.txt", "alpha");
+    await app.type(" v2");
+    await app.queueDialog("C:\\notes\\alpha-v2.txt");
+    await app.menu("file.saveAs");
+    await expect.poll(() => app.disk("C:\\notes\\alpha-v2.txt")).toBe("alpha v2");
+    expect(await app.disk("C:\\notes\\alpha.txt")).toBe("alpha");
+    await app.expectClean("alpha-v2.txt");
+  });
+  test("cancelling the Save dialog keeps the document dirty", async ({ app }) => {
+    await app.boot();
+    await app.type("draft");
+    await app.queueDialog(null);
+    await app.button("Save").click();
+    await expect.poll(() => app.calls("choose_file_path")).toBe(1);
+    await app.expectDirty("Untitled-1");
+    expect(await app.calls("write_file")).toBe(0);
+  });
+  test("Save All saves each dirty tab with its own content", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.type("1");
+    await app.open("C:\\notes\\b.txt", "B");
+    await app.type("2");
+    await app.tab("Untitled-1").click();
+    await app.menu("file.saveAll");
+    await expect.poll(() => app.disk("C:\\notes\\a.txt")).toBe("A1");
+    await expect.poll(() => app.disk("C:\\notes\\b.txt")).toBe("B2");
+    await app.expectClean("a.txt"); await app.expectClean("b.txt");
+  });
+  test("Save a Copy writes elsewhere without changing the tab", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.type("+");
+    await app.queueDialog("C:\\backup\\a-copy.txt");
+    await app.menu("file.saveCopy");
+    await expect.poll(() => app.disk("C:\\backup\\a-copy.txt")).toBe("A+");
+    expect(await app.disk("C:\\notes\\a.txt")).toBe("A");
+    await app.expectDirty("a.txt");
+  });
+  test("a write failure reports an error and keeps the document dirty", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.type("x");
+    await app.page.evaluate(() => window.__FAKE__.failNext.set("write_file", { kind: "permission", message: "The file is read-only." }));
+    await app.button("Save").click();
+    await expect(app.errorDialog).toContainText("The file is read-only.");
+    await app.errorDialog.getByRole("button", { name: "Close" }).click();
+    await app.expectDirty("a.txt");
+  });
+  test("saving over a path open in another tab is refused", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.tab("Untitled-1").click();
+    await app.type("other");
+    await app.queueDialog("C:\\notes\\a.txt");
+    await app.button("Save").click();
+    await expect(app.errorDialog).toContainText("already open in another tab");
+    expect(await app.disk("C:\\notes\\a.txt")).toBe("A");
+  });
+});
+
+test.describe("Issue 3: every tab keeps its own text", () => {
+  test("typing in several tabs never leaks into other tabs", async ({ app }) => {
+    await app.boot();
+    await app.type("one");
+    await app.page.getByRole("button", { name: "New Tab" }).click();
+    await app.expectText("");
+    await app.type("two");
+    await app.button("New").click();
+    await app.expectText("");
+    await app.type("three");
+    for (const [name, text] of [["Untitled-1", "one"], ["Untitled-2", "two"], ["Untitled-3", "three"], ["Untitled-1", "one"]]) {
+      await app.tab(name).click(); await app.expectText(text);
+    }
+  });
+  test("switching tabs does not mark untouched documents dirty", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.open("C:\\notes\\b.txt", "B");
+    await app.tab("a.txt").click(); await app.tab("b.txt").click(); await app.tab("Untitled-1").click();
+    await app.expectClean("a.txt"); await app.expectClean("b.txt"); await app.expectClean("Untitled-1");
+    await app.tab("a.txt").click(); await app.expectText("A");
+  });
+  test("keyboard and menu tab navigation shows the right content", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.open("C:\\notes\\b.txt", "B");
+    await app.page.locator(".cm-content").click();
+    await app.page.keyboard.press("Control+Tab");
+    await app.expectActive("Untitled-1"); await app.expectText("");
+    await app.page.keyboard.press("Control+Tab");
+    await app.expectActive("a.txt"); await app.expectText("A");
+    await app.menu("tab.previous");
+    await app.expectActive("Untitled-1");
+    await app.menu("tab.previous");
+    await app.expectActive("b.txt"); await app.expectText("B");
+  });
+  test("tab switching with the Find panel open keeps contents intact", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "apple apple");
+    await app.open("C:\\notes\\b.txt", "banana");
+    await app.button("Find...").click();
+    await app.page.getByRole("dialog", { name: "Find and Replace" }).getByLabel("Find", { exact: true }).fill("apple");
+    await app.tab("a.txt").click(); await app.expectText("apple apple");
+    await expect(app.page.locator(".find-replace output")).toHaveText("2 matches");
+    await app.tab("b.txt").click(); await app.expectText("banana");
+    await expect(app.page.locator(".find-replace output")).toHaveText("0 matches");
+    await app.expectClean("a.txt"); await app.expectClean("b.txt");
+  });
+  test("undo history is per tab", async ({ app }) => {
+    await app.boot();
+    await app.type("first");
+    await app.button("New").click();
+    await app.type("second");
+    await app.tab("Untitled-1").click();
+    await app.button("Undo").click();
+    await app.expectText("");
+    await app.tab("Untitled-2").click();
+    await app.expectText("second");
+  });
+  test("closing a tab leaves the others' content untouched", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.open("C:\\notes\\b.txt", "B");
+    await app.tab("a.txt").getByRole("button", { name: "Close a.txt" }).click();
+    expect(await app.tabNames()).toEqual(["Untitled-1", "b.txt"]);
+    await app.expectText("B");
+    await app.tab("Untitled-1").click(); await app.expectText("");
+  });
+  test("restored workspace tabs each hydrate their own content", async ({ app }) => {
+    const tab = { encoding: "utf-8", bom: false, eol: "LF", anchor: 0, head: 0, top: 0, left: 0 };
+    await app.boot({
+      files: { "C:\\notes\\disk.txt": "from disk" },
+      drafts: { "draft-1": "unsaved draft" },
+      workspace: { version: 1, activeId: "file-1", draftCaching: true, tabs: [
+        { ...tab, id: "file-1", path: "C:\\notes\\disk.txt", name: "disk.txt", isDirty: false, hasDraft: false },
+        { ...tab, id: "draft-1", path: null, name: "Untitled-7", isDirty: true, hasDraft: true },
+      ] },
+    });
+    await app.expectText("from disk");
+    await app.tab("Untitled-7").click(); await app.expectText("unsaved draft");
+    await app.expectDirty("Untitled-7");
+    await app.tab("disk.txt").click(); await app.expectText("from disk");
+    await app.expectClean("disk.txt");
+  });
+});
+
+test.describe("Editing", () => {
+  test("undo and redo", async ({ app }) => {
+    await app.boot();
+    await app.type("hello");
+    await app.button("Undo").click(); await app.expectText("");
+    await app.button("Redo").click(); await app.expectText("hello");
+  });
+  test("cut, copy and paste through the system clipboard", async ({ app }) => {
+    await app.boot();
+    await app.type("copy me");
+    await app.page.keyboard.press("Control+a");
+    await app.button("Copy").click();
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.clipboard)).toBe("copy me");
+    await app.button("Cut").click();
+    await app.expectText("");
+    await app.button("Paste").click();
+    await app.button("Paste").click();
+    await app.expectText("copy mecopy me");
+  });
+  test("select all and delete", async ({ app }) => {
+    await app.boot();
+    await app.type("remove all");
+    await app.menu("edit.selectAll");
+    await app.menu("edit.delete");
+    await app.expectText("");
+  });
+  test("insert date/time and copy file path helpers", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "");
+    await app.menu("edit.insertShort");
+    await expect.poll(() => app.editorText()).not.toBe("");
+    await app.menu("edit.copyPath");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.clipboard)).toBe("C:\\notes\\a.txt");
+    await app.menu("edit.copyName");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.clipboard)).toBe("a.txt");
+    await app.menu("edit.copyDirectory");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.clipboard)).toBe("C:\\notes\\");
+  });
+});
+
+test.describe("Search", () => {
+  test("find counts matches and replace all updates the document", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "project one, project two, project three");
+    await app.menu("search.replace");
+    const dialog = app.page.getByRole("dialog", { name: "Find and Replace" });
+    await dialog.getByLabel("Find", { exact: true }).fill("project");
+    await expect(dialog.locator("output")).toHaveText("3 matches");
+    await dialog.getByLabel("Replace with").fill("task");
+    await dialog.getByRole("button", { name: "Replace All" }).click();
+    await app.expectText("task one, task two, task three");
+    await app.expectDirty("a.txt");
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+  test("find next selects the next match", async ({ app }) => {
+    await app.boot();
+    await app.type("cat dog cat");
+    await app.button("Find...").click();
+    const dialog = app.page.getByRole("dialog", { name: "Find and Replace" });
+    await dialog.getByLabel("Find", { exact: true }).fill("cat");
+    await expect(dialog.locator("output")).toHaveText("2 matches");
+    await dialog.getByRole("button", { name: "Find Next" }).click();
+    await expect(app.page.locator(".search-match.current")).toHaveCount(1);
+  });
+});
+
+test.describe("Closing", () => {
+  test("closing a dirty tab asks; Cancel keeps, Don't Save closes", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.type("x");
+    await app.menu("file.close");
+    await expect(app.unsavedDialog).toBeVisible();
+    await app.unsavedDialog.getByRole("button", { name: "Cancel" }).click();
+    await app.expectDirty("a.txt");
+    await app.menu("file.close");
+    await app.unsavedDialog.getByRole("button", { name: "Don't Save" }).click();
+    expect(await app.tabNames()).toEqual(["Untitled-1"]);
+    expect(await app.disk("C:\\notes\\a.txt")).toBe("A");
+  });
+  test("closing a dirty tab with Save writes it first", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.type("y");
+    await app.menu("file.close");
+    await app.unsavedDialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1"]);
+    expect(await app.disk("C:\\notes\\a.txt")).toBe("Ay");
+  });
+  test("close others, right, left, unmodified and all", async ({ app }) => {
+    await app.boot();
+    for (const name of ["a", "b", "c", "d"]) await app.open(`C:\\n\\${name}.txt`, name);
+    await app.tab("b.txt").click();
+    await app.menu("file.close.right");
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1", "a.txt", "b.txt"]);
+    await app.menu("file.close.left");
+    await expect.poll(() => app.tabNames()).toEqual(["b.txt"]);
+    await app.open("C:\\n\\e.txt", "e");
+    await app.menu("file.close.others");
+    await expect.poll(() => app.tabNames()).toEqual(["e.txt"]);
+    await app.open("C:\\n\\f.txt", "f");
+    await app.type("!");
+    await app.menu("file.close.unmodified");
+    await expect.poll(() => app.tabNames()).toEqual(["f.txt"]);
+    await app.menu("file.close.all");
+    await app.unsavedDialog.getByRole("button", { name: "Don't Save" }).click();
+    await expect.poll(() => app.tabNames()).toEqual([]);
+    await expect(app.page.getByRole("button", { name: "New file" })).toBeVisible();
+  });
+  test("quit with unsaved changes asks and then closes", async ({ app }) => {
+    await app.boot();
+    await app.type("unsaved");
+    await app.menu("app.quit");
+    await app.unsavedDialog.getByRole("button", { name: "Don't Save" }).click();
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.closed)).toBe("quit");
+  });
+});
+
+test.describe("File management", () => {
+  test("reload from disk picks up external changes", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "old");
+    await app.writeDisk("C:\\notes\\a.txt", "new from disk");
+    await app.menu("file.reload");
+    await app.expectText("new from disk");
+    await app.expectClean("a.txt");
+  });
+  test("rename updates the tab and disk", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.menu("file.rename");
+    const prompt = app.page.getByRole("dialog", { name: "Rename file" });
+    await prompt.getByLabel("File name").fill("renamed.txt");
+    await prompt.getByRole("button", { name: "Rename" }).click();
+    await app.expectActive("renamed.txt");
+    expect(await app.disk("C:\\notes\\renamed.txt")).toBe("A");
+    expect(await app.disk("C:\\notes\\a.txt")).toBeNull();
+  });
+  test("move to recycle bin removes the tab", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\a.txt", "A");
+    await app.menu("file.trash");
+    await expect.poll(() => app.tabNames()).toEqual(["Untitled-1"]);
+    expect(await app.disk("C:\\notes\\a.txt")).toBeNull();
+  });
+  test("dirty drafts are persisted for crash recovery", async ({ app }) => {
+    await app.boot();
+    await app.type("keep me");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.workspace?.tabs?.[0]?.hasDraft), { timeout: 5000 }).toBe(true);
+  });
+});
+
+test.describe("Format and preferences", () => {
+  test("word wrap toggles line wrapping", async ({ app }) => {
+    await app.boot();
+    const editor = app.page.locator(".cm-content");
+    await expect(editor).not.toHaveClass(/cm-lineWrapping/);
+    await app.menu("format.wordWrap");
+    await expect(editor).toHaveClass(/cm-lineWrapping/);
+    await app.menu("format.wordWrap");
+    await expect(editor).not.toHaveClass(/cm-lineWrapping/);
+  });
+  test("font size zoom in, out and reset", async ({ app }) => {
+    await app.boot();
+    const size = () => app.page.evaluate(() => document.documentElement.style.getPropertyValue("--editor-size"));
+    await app.menu("format.increaseFont"); await expect.poll(size).toBe("16px");
+    await app.menu("format.decreaseFont"); await app.menu("format.decreaseFont"); await expect.poll(size).toBe("12px");
+    await app.menu("format.resetFont"); await expect.poll(size).toBe("14px");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.fontSize)).toBe(14);
+  });
+  test("preferences theme is applied and saved", async ({ app }) => {
+    await app.boot();
+    await app.menu("app.preferences");
+    const dialog = app.page.getByRole("dialog").filter({ hasText: "Preferences" });
+    await dialog.getByRole("radio", { name: "Dark" }).check();
+    await expect(app.page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.theme)).toBe("dark");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+  test("about dialog opens", async ({ app }) => {
+    await app.boot();
+    await app.menu("app.about");
+    await expect(app.page.getByRole("dialog").filter({ hasText: "1.0.0" })).toBeVisible();
+  });
+});
+
+// Smoke test: every registered command, as fired by the native menu, must run without crashing the app.
+const skipped = new Set(["tab.activate", "tab.reorder", "search.query", "preferences.theme", "preferences.drafts"]);
+test.describe("Every command runs without crashing", () => {
+  for (const id of Object.keys(shortcuts).filter(id => !skipped.has(id))) {
+    test(id, async ({ app }) => {
+      await app.boot();
+      await app.open("C:\\notes\\a.txt", "alpha beta alpha");
+      await app.page.keyboard.press("Control+a");
+      await app.menu(id);
+      await app.page.waitForTimeout(150);
+      await expect(app.errorDialog).toHaveCount(0);
+      if (await app.unsavedDialog.count()) await app.unsavedDialog.getByRole("button", { name: "Cancel" }).click();
+      await app.page.keyboard.press("Escape");
+    });
+  }
+});

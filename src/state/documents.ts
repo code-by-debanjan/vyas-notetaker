@@ -24,7 +24,7 @@ type Documents = {
   documents: Document[];
   activeId: string | null;
   document: Document | null;
-  updateState: (state: EditorState) => void;
+  updateState: (state: EditorState, id?: string) => void;
   reset: () => void;
   replace: (document: Document) => void;
   saved: (id: string, path: string, savedDoc: Text) => void;
@@ -49,9 +49,10 @@ export const useDocuments = create<Documents>(set => ({
     return active(documents, replace ? incoming[0]?.id ?? null : store.activeId ?? incoming[0]?.id ?? null);
   }),
   patch: (id, patch) => set(store => active(store.documents.map(document => document.id === id ? { ...document, ...patch, id: document.id } : document), store.activeId)),
-  updateState: state => set(store => {
-    if (!store.document) return store;
-    const updated = { ...store.document, state, isDirty: !!store.document.metadataDirty || !state.doc.eq(store.document.savedDoc) };
+  updateState: (state, id) => set(store => {
+    const target = id === undefined ? store.document : store.documents.find(document => document.id === id);
+    if (!target) return store;
+    const updated = { ...target, state, isDirty: !!target.metadataDirty || !state.doc.eq(target.savedDoc) };
     return active(store.documents.map(document => document.id === updated.id ? updated : document), store.activeId);
   }),
   reset: () => set(() => { const document = makeDocument(); return active([document], document.id); }),
