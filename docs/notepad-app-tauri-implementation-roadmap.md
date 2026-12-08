@@ -434,6 +434,8 @@ ships and passes its gates. Backlog tracking is not a claim that v2 has shipped.
 
 ## Verification Status
 
+- Bold (recommendation 1): toolbar, native Format command and Ctrl+B/Cmd+B share parser-aware toggling in untitled and saved notes. Supported single-line `**` spans display bold without markers; Markdown remains the storage/recovery representation. Non-Markdown saves warn before writing literal markers, including Save Copy and dependent Save All/close flows. Tracked regressions cover selection safety, editing, undo/redo, cancellation, disk contents, document lifecycle and the explicit very-long-line performance safeguard. Full file-type syntax coloring, lists and autocorrect remain separate work.
+
 - Theme-default migration and scoped Tab editing have tracked frontend/UI regressions and Rust settings tests. Native Windows/macOS/Linux WebView, IME, and theme/chrome acceptance still require desktop verification; browser tests are not native certification.
 
 - Local implementation/test milestones exist for Scenarios 0-26 and packaging preparation.

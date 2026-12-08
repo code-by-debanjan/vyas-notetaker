@@ -12,7 +12,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let mut entries = HashMap::new();
     let mut item = |id: &str, label: &str, enabled: bool| -> tauri::Result<_> {
         // Non-macOS local shortcuts stay in the label; macOS uses native accelerators for aligned display.
-        let local = cfg!(windows) || id.starts_with("edit.") || ["tab.next", "tab.previous"].contains(&id);
+        let local = cfg!(windows) || id.starts_with("edit.") || ["tab.next", "tab.previous", "format.bold"].contains(&id);
         let native_accelerator = !local || cfg!(target_os = "macos");
         let text = if native_accelerator { label.to_string() }
             else { shortcut(id).map(|key| format!("{label}\t{key}")).unwrap_or_else(|| label.to_string()) };
@@ -66,7 +66,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
-    let format = SubmenuBuilder::new(app, "Format").item(&wrap).build()?;
+    let format = SubmenuBuilder::new(app, "Format").item(&item("format.bold", "Bold", false)?).separator().item(&wrap).build()?;
     let tools = SubmenuBuilder::new(app, "Tools").item(&item("tools.compare", "Compare Files...", true)?).build()?;
     #[cfg(not(target_os = "macos"))]
     let preferences = SubmenuBuilder::new(app, "Preferences").item(&item("app.preferences", "Theme...", true)?).item(&item("preferences.shortcuts", "Keyboard Shortcuts...", true)?).build()?;

@@ -1,4 +1,4 @@
-import { FilePlus2, FolderOpen, Save, Scissors, Copy, ClipboardPaste, Undo2, Redo2, Search, type LucideIcon } from "lucide-react";
+import { Bold, FilePlus2, FolderOpen, Save, Scissors, Copy, ClipboardPaste, Undo2, Redo2, Search, type LucideIcon } from "lucide-react";
 import { commands, shortcuts, type CommandId } from "../commands/registry";
 import { isMac } from "../platform/ipc";
 import { useDocuments } from "../state/documents";
@@ -25,12 +25,13 @@ export function Toolbar() {
   useDocuments(state => state.document);
   useClipboard(state => state.hasText);
   useUI(state => state.busy);
+  useUI(state => state.restoring);
   useCompare(state => state.active);
   const term = useSearch(state => state.term);
   const groups: [CommandId, LucideIcon][][] = [
     [["file.new", FilePlus2], ["file.open", FolderOpen], ["file.save", Save]],
     [["edit.cut", Scissors], ["edit.copy", Copy], ["edit.paste", ClipboardPaste]],
-    [["edit.undo", Undo2], ["edit.redo", Redo2]], [["search.find", Search]],
+    [["edit.undo", Undo2], ["edit.redo", Redo2]], [["format.bold", Bold]], [["search.find", Search]],
   ];
   return <div className={`toolbar ${isMac ? "mac" : "windows"}`} role="toolbar" aria-label="Document commands">
     {groups.map((group, index) => <div className="tool-group" key={index}>

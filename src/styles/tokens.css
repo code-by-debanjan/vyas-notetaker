@@ -180,7 +180,7 @@ dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var
 .mac .tab-close { width: 28px; height: 28px; }
 .empty-workspace { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; }
 .empty-workspace button { border: 0; background: none; color: var(--accent); padding: 8px; }
-@media (max-width: 719px) { .tool-label, .mac-search { display: none; } .toolbar { gap: 4px; } .tool-target button { height: 32px; padding: 0 4px; } }
+@media (max-width: 799px) { .tool-label, .mac-search { display: none; } .toolbar { gap: 4px; } .tool-target button { height: 32px; padding: 0 4px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

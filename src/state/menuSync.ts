@@ -34,6 +34,7 @@ export function deriveMenuState(): MenuPatch[] {
     { id: "edit.copy", enabled: commands.enabled("edit.copy") },
     { id: "edit.paste", enabled: commands.enabled("edit.paste") },
     { id: "format.wordWrap", checked: useSettings.getState().wordWrap },
+    { id: "format.bold", enabled: commands.enabled("format.bold") },
   ];
 }
 export function syncMenus(onError: (error: unknown) => void) {
@@ -65,7 +66,7 @@ export function syncMenus(onError: (error: unknown) => void) {
   }
   const unsubscribeDoc = useDocuments.subscribe(schedule);
   const unsubscribeSettings = useSettings.subscribe(schedule);
-  const unsubscribeUI = useUI.subscribe((state, previous) => { if (state.busy !== previous.busy) schedule(); });
+  const unsubscribeUI = useUI.subscribe((state, previous) => { if (state.busy !== previous.busy || state.restoring !== previous.restoring) schedule(); });
   const unsubscribeClipboard = useClipboard.subscribe(schedule);
   const unsubscribeSearch = useSearch.subscribe(schedule);
   const unsubscribeCompare = useCompare.subscribe(schedule);

@@ -1,4 +1,4 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type StateEffect } from "@codemirror/state";
 import { drawSelection, EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { commands, shortcuts, type CommandId } from "../commands/registry";
@@ -8,8 +8,18 @@ import { extendFromAnchor, selectionAnchor } from "./beginEndSelect";
 import { searchHighlights } from "./searchHighlights";
 import { columnExtensions } from "./columnSelect";
 import { tabEditing } from "./tabEditing";
+import { documentLanguage, formattingCompartment } from "./language";
+import { boldBoundaryTransaction } from "./bold";
 
 export const wrapCompartment = new Compartment();
+export const MAX_FORMATTING_LENGTH = 1_000_000;
+const boldBoundaryKeys = ["Backspace", "Delete"].map(key => ({ key, run: (view: EditorView) => {
+  if (view.composing) return false;
+  const transaction = boldBoundaryTransaction(view.state, key === "Backspace");
+  if (!transaction) return false;
+  view.dispatch(transaction);
+  return true;
+} }));
 export function editorKey(shortcut: string) {
   return shortcut.replace(/\+/g, "-").replace("Cmd-", "Meta-")
     .replace(/\bDel$/, "Delete").replace(/\bIns$/, "Insert")
@@ -29,10 +39,10 @@ export function createEditorState(text = "", wrap = false) {
   return EditorState.create({ doc: text, extensions: [
     history(), drawSelection(), searchHighlights, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
-    tabEditing, keymap.of([...bindings, ...defaultKeymap]),
+    tabEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
     EditorState.transactionExtender.of(transaction => {
-      if (!transaction.docChanged || wrapCompartment.get(transaction.startState) !== EditorView.lineWrapping) return null;
+      if (!transaction.docChanged) return null;
       let limited = false;
       transaction.changes.iterChangedRanges((_from, _to, start, end) => {
         for (let position = start; position <= end;) {
@@ -41,7 +51,12 @@ export function createEditorState(text = "", wrap = false) {
           if (line.to === transaction.newDoc.length) break; position = line.to + 1;
         }
       });
-      return limited ? { effects: wrapCompartment.reconfigure([]) } : null;
+      const effects: StateEffect<unknown>[] = [];
+      if (limited && wrapCompartment.get(transaction.startState) === EditorView.lineWrapping) effects.push(wrapCompartment.reconfigure([]));
+      const formatting = formattingCompartment.get(transaction.startState) === documentLanguage;
+      if ((limited || transaction.newDoc.length >= MAX_FORMATTING_LENGTH) && formatting) effects.push(formattingCompartment.reconfigure([]));
+      else if (!formatting && transaction.newDoc.length < MAX_FORMATTING_LENGTH && !hasLongLine(transaction.newDoc.toString())) effects.push(formattingCompartment.reconfigure(documentLanguage));
+      return effects.length ? { effects } : null;
     }),
     EditorView.theme({
       "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "var(--editor-size, 14px)" },
