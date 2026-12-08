@@ -7,6 +7,7 @@ import { useClipboard } from "./clipboard";
 import { encodings } from "../commands/handlers/encoding";
 import { useSearch } from "./search";
 import { useCompare } from "./compare";
+import { useListStyles } from "./listStyles";
 
 export function deriveMenuState(): MenuPatch[] {
   return [
@@ -35,6 +36,7 @@ export function deriveMenuState(): MenuPatch[] {
     { id: "edit.paste", enabled: commands.enabled("edit.paste") },
     { id: "format.wordWrap", checked: useSettings.getState().wordWrap },
     { id: "format.bold", enabled: commands.enabled("format.bold") },
+    ...(["format.bulletedList", "format.numberedList"] as const).map(id => ({ id, enabled: commands.enabled(id) })),
   ];
 }
 export function syncMenus(onError: (error: unknown) => void) {
@@ -70,6 +72,7 @@ export function syncMenus(onError: (error: unknown) => void) {
   const unsubscribeClipboard = useClipboard.subscribe(schedule);
   const unsubscribeSearch = useSearch.subscribe(schedule);
   const unsubscribeCompare = useCompare.subscribe(schedule);
+  const unsubscribeListStyles = useListStyles.subscribe(schedule);
   schedule();
-  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); unsubscribeSearch(); unsubscribeCompare(); };
+  return () => { disposed = true; unsubscribeDoc(); unsubscribeSettings(); unsubscribeUI(); unsubscribeClipboard(); unsubscribeSearch(); unsubscribeCompare(); unsubscribeListStyles(); };
 }

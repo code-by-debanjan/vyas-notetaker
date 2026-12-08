@@ -58,6 +58,8 @@
   "tab.moveRight": { "label": "Move Tab Right (tab focus)", "win": "Alt+Shift+ArrowRight", "mac": "Alt+Shift+ArrowRight", "secondary": [], "tabLocal": true },
   "format.wordWrap": { "label": "Word Wrap", "win": null, "mac": null, "secondary": [] },
   "format.bold": { "label": "Bold", "win": "Ctrl+B", "mac": "Cmd+B", "secondary": [], "editorLocal": true },
+  "format.bulletedList": { "label": "Bulleted List", "win": null, "mac": null, "secondary": [] },
+  "format.numberedList": { "label": "Numbered List", "win": null, "mac": null, "secondary": [] },
   "format.increaseFont": { "label": "Increase Font", "win": "Ctrl+=", "mac": "Cmd+=", "secondary": [] },
   "format.decreaseFont": { "label": "Decrease Font", "win": "Ctrl+-", "mac": "Cmd+-", "secondary": [] },
   "format.resetFont": { "label": "Reset Font", "win": "Ctrl+0", "mac": "Cmd+0", "secondary": [] },

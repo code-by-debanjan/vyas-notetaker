@@ -66,7 +66,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     file.append(&quit)?;
     let wrap = CheckMenuItemBuilder::with_id("format.wordWrap", "Word Wrap").checked(false).build(app)?;
-    let format = SubmenuBuilder::new(app, "Format").item(&item("format.bold", "Bold", false)?).separator().item(&wrap).build()?;
+    let format = SubmenuBuilder::new(app, "Format").item(&item("format.bold", "Bold", false)?)
+        .item(&item("format.bulletedList", "Bulleted List", false)?)
+        .item(&item("format.numberedList", "Numbered List", false)?)
+        .separator().item(&wrap).build()?;
     let tools = SubmenuBuilder::new(app, "Tools").item(&item("tools.compare", "Compare Files...", true)?).build()?;
     #[cfg(not(target_os = "macos"))]
     let preferences = SubmenuBuilder::new(app, "Preferences").item(&item("app.preferences", "Theme...", true)?).item(&item("preferences.shortcuts", "Keyboard Shortcuts...", true)?).build()?;

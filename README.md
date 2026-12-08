@@ -40,6 +40,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
 | **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
 | **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
+| **Bulleted and numbered lists** | Use the separate Bulleted List and Numbered List buttons or Format-menu commands on the current line or selected lines. Right-click either button to choose dash/circle/check bullets or numeric/alphabetic/Roman numbering. Markers stay literal text in every file type. Enter continues an item; Enter on an empty item exits the list. |
 | **Find & replace** | Search normally, with extended patterns, or with regular expressions; replace one or all matches. |
 | **Compare** | Review two snapshots side by side, highlight differences, and jump between changes. |
 | **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
@@ -246,9 +247,38 @@ warning. Files with 1,000,000 or more characters or a line longer than 20,000
 characters show a notice and disable Bold editing/preview to preserve large-file
 responsiveness; their text is retained.
 
-The Bold button stays visible between Redo and Find, but is disabled until the
-document and selection are eligible. Below 800 pixels, the toolbar uses icons
-without labels to keep every command visible; Bold is the **B** icon.
+Bulleted List and Numbered List work in any editable note. By default they add
+`- ` or sequential `1. `, `2. ` markers after existing indentation, leaving blank selected
+lines unchanged and excluding a selection's final line if it ends at that line's
+start. Repeating the same style removes existing markers. Mixed list/plain
+lines, mixed bullet/numbered lists and unsupported markers disable the command
+rather than duplicating markers. On an empty current line, the button inserts an
+initial marker. Each action is one undo step.
+
+Right-click **Bulleted List** to choose **Dash** (`-`), **Circle** (`○`) or
+**Check** (`✓`, a checkmark, not an interactive checkbox). Right-click
+**Numbered List** to choose **Numbers** (`1.`, `2.`), **Alphabets** (`a.`, `b.`)
+or **Roman numerals** (`i.`, `ii.`). Choosing a style immediately applies it to
+the current/selected lines or replaces existing markers within the same list
+type; numbering restarts at the first item. Choosing the already selected style
+applies it rather than removing the list. Each button remembers its choice for
+later clicks and Format-menu commands during the current app session.
+Use **Shift+F10** or the context-menu key on a focused button to open its menu,
+arrow keys/Home/End to navigate, Enter/Space to choose, and Escape to cancel.
+
+Enter at the end of a nonempty item repeats its indentation and bullet marker
+or increments its numeric, alphabetic (`z.` becomes `aa.`) or Roman marker,
+without renumbering later items. Choose Alphabets or Roman numerals before
+continuing ambiguous letter markers such as `i.` in plain text. Enter on an empty
+item removes the marker and retains indentation. Continuation does not intercept
+mid-line Enter, selections, multiple cursors, column mode or IME composition.
+Fenced code is protected from both list commands and continuation. List-only
+notes save as ordinary text without the Bold-formatting warning.
+
+Bold, Bulleted List and Numbered List stay visible together between Redo and
+Find, with availability shared by the toolbar and Format menu. Windows uses
+icon-only toolbar buttons below 1,100 CSS pixels to keep every command visible;
+macOS always uses icons. Each icon has an accessible name and tooltip.
 
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
@@ -382,7 +412,7 @@ checksums as a workflow artifact. Enter a `major.minor.patch` version without a
 publish a release.
 
 Most JavaScript tests are local and excluded from version control. The theme
-defaults, Tab-editing and Markdown Bold unit tests and the UI regression suite are tracked;
+defaults, Tab-editing, Bold and list-editing unit tests and the UI regression suite are tracked;
 Windows CI runs these regression checks on a clean checkout.
 
 </details>
