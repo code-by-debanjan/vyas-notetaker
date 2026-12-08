@@ -27,7 +27,10 @@ export function PreferencesDialog() {
         {theme === "system" ? "System" : theme === "light" ? "Light" : "Dark"}
       </label>)}
     </fieldset>
-    <label className="option-row"><input type="checkbox" checked={settings.draftCaching} disabled={busy} onChange={event => { void commands.run("preferences.drafts", event.target.checked).catch(reportError); }} />Cache unsaved drafts (plaintext)</label></>}
+    <label className="option-row"><input type="checkbox" checked={settings.draftCaching} disabled={busy} onChange={event => { void commands.run("preferences.drafts", event.target.checked).catch(reportError); }} />Cache unsaved drafts (plaintext)</label>
+    <label className="option-row"><input type="checkbox" checked={settings.englishAutocorrect} disabled={busy} aria-describedby="english-autocorrect-help"
+      onChange={event => { void commands.run("preferences.englishAutocorrect", event.target.checked).catch(reportError); }} />English autocorrect</label>
+    <p id="english-autocorrect-help">Automatically changes known English typos as you type in text and Markdown notes, using a small offline list. Undo restores the original word without removing its boundary. This is not a full spell-checker.</p></>}
     <footer><button onClick={() => { void commands.run("preferences.close"); }}>Close</button></footer>
   </dialog>;
 }

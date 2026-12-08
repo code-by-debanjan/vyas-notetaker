@@ -77,7 +77,7 @@
       if (action === "trash") { fake.files.delete(path); return path; }
       return null;
     },
-    "load_settings": () => fake.settings,
+    "load_settings": async () => { if (fake.settingsGate) await fake.settingsGate; return fake.settings; },
     "save_settings": ({ settings }) => { fake.settings = settings; return null; },
     "compare_texts": () => ({ hunks: [] }),
     "load_session": () => null,

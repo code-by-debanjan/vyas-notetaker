@@ -4,9 +4,9 @@ use tauri::{AppHandle, Manager};
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct Settings { pub word_wrap: bool, pub font_size: u16, pub theme: String, pub draft_caching: bool }
+pub struct Settings { pub word_wrap: bool, pub font_size: u16, pub theme: String, pub draft_caching: bool, pub english_autocorrect: bool }
 impl Default for Settings {
-    fn default() -> Self { Self { word_wrap: false, font_size: 14, theme: "light".into(), draft_caching: true } }
+    fn default() -> Self { Self { word_wrap: false, font_size: 14, theme: "light".into(), draft_caching: true, english_autocorrect: true } }
 }
 impl Settings {
     fn validate(&self) -> Result<(), AppError> {
@@ -66,5 +66,22 @@ mod tests {
             assert_eq!(restored.theme, theme);
         }
         assert!(serde_json::from_str::<Settings>(r#"{"theme":null}"#).is_err());
+    }
+    #[test]
+    fn autocorrect_defaults_on_and_an_explicit_disabled_choice_round_trips() {
+        assert!(Settings::default().english_autocorrect);
+        let legacy: Settings = serde_json::from_str(r#"{"wordWrap":true,"fontSize":18,"theme":"dark","draftCaching":false}"#).unwrap();
+        assert!(legacy.english_autocorrect);
+        assert!(legacy.word_wrap);
+        assert_eq!(legacy.theme, "dark");
+        for enabled in [false, true] {
+            let settings: Settings = serde_json::from_value(serde_json::json!({ "englishAutocorrect": enabled })).unwrap();
+            settings.validate().unwrap();
+            let serialized = serde_json::to_value(&settings).unwrap();
+            assert_eq!(serialized["englishAutocorrect"], enabled);
+            assert_eq!(serde_json::from_value::<Settings>(serialized).unwrap().english_autocorrect, enabled);
+        }
+        assert!(serde_json::from_str::<Settings>(r#"{"englishAutocorrect":null}"#).is_err());
+        assert!(serde_json::from_str::<Settings>(r#"{"englishAutocorrect":"false"}"#).is_err());
     }
 }

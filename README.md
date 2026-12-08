@@ -41,6 +41,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
 | **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
 | **Bulleted and numbered lists** | Use the separate Bulleted List and Numbered List buttons or Format-menu commands on the current line or selected lines. Right-click either button to choose dash/circle/check bullets or numeric/alphabetic/Roman numbering. Markers stay literal text in every file type. Enter continues an item; Enter on an empty item exits the list. |
+| **English autocorrect** | Default-on, offline correction using 1,000 bundled English typo mappings in text, Markdown and untitled notes. Disable it in Preferences at any time; Undo restores the original typed word while retaining its boundary. |
 | **Find & replace** | Search normally, with extended patterns, or with regular expressions; replace one or all matches. |
 | **Compare** | Review two snapshots side by side, highlight differences, and jump between changes. |
 | **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
@@ -280,6 +281,40 @@ Find, with availability shared by the toolbar and Format menu. Windows uses
 icon-only toolbar buttons below 1,100 CSS pixels to keep every command visible;
 macOS always uses icons. Each icon has an accessible name and tooltip.
 
+### English autocorrect
+
+**English autocorrect** is on by default, including when upgrading older settings.
+Its checkbox in **Preferences > Theme** explains that it changes typed text;
+turning it off persists across restarts. It applies only to untitled notes and
+`.txt`, `.md` and `.markdown` files (case-insensitive). Save As, rename, restored
+tabs and preference changes update eligibility without changing existing text.
+
+Type a known typo such as `teh` and a space to get `the `. Lowercase, Title Case
+and UPPERCASE are preserved; mixed case and unknown words stay unchanged.
+Spaces, Tab, Enter (including list continuation) and unambiguous punctuation
+commit a correction. Periods and quotes wait for a following clear boundary,
+so domains, email addresses and contractions are not prematurely rewritten.
+One **Undo** restores the typed typo while keeping the space/punctuation/newline;
+it is not immediately corrected again.
+
+Opening files, pasting, search/replace, programmatic edits, IME composition,
+multiple cursors and column selection do not autocorrect. Adding a boundary
+after a pre-existing or pasted typo does not change it. Markdown code,
+destinations and raw HTML are protected, including unfinished delimiters as
+you type. Code-oriented and unrecognized file types remain untouched.
+
+The exact [bundled typo mapping](shared/english-autocorrect.json) contains 1,000
+user-supplied correction pairs, including the original Vyas entries, and retains
+the project's [MIT license](LICENSE) metadata. The loader accepts at most 4,096
+entries and validates every pair before enabling corrections.
+Correction waits for saved preferences to load, so a saved off choice is
+respected even during startup. The mapping loads locally without blocking typing; no note text or correction query
+leaves the device. A loading notice explains when correction is not ready.
+Missing or invalid data produces an actionable error and leaves typing unchanged;
+disable the preference or reinstall Vyas to restore the bundled data. This is
+not comprehensive spell-checking: underlines, suggestions, custom dictionaries
+and grammar correction are not included.
+
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
 
@@ -412,7 +447,7 @@ checksums as a workflow artifact. Enter a `major.minor.patch` version without a
 publish a release.
 
 Most JavaScript tests are local and excluded from version control. The theme
-defaults, Tab-editing, Bold and list-editing unit tests and the UI regression suite are tracked;
+defaults, Tab-editing, Bold, list-editing and autocorrect unit tests and the UI regression suite are tracked;
 Windows CI runs these regression checks on a clean checkout.
 
 </details>

@@ -12,6 +12,7 @@ import { documentLanguage, formattingCompartment } from "./language";
 import { boldBoundaryTransaction } from "./bold";
 import { continueList } from "./lists";
 import { useListStyles } from "../state/listStyles";
+import { autocorrect } from "./autocorrect";
 
 export const wrapCompartment = new Compartment();
 const listEditing = keymap.of([{ key: "Enter", run: view => continueList(view, useListStyles.getState().numbered) }]);
@@ -40,7 +41,7 @@ export function createEditorState(text = "", wrap = false) {
     } }));
   });
   return EditorState.create({ doc: text, extensions: [
-    history(), drawSelection(), searchHighlights, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
+    history(), drawSelection(), searchHighlights, autocorrect, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
     tabEditing, listEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
@@ -69,7 +70,7 @@ export function createEditorState(text = "", wrap = false) {
       "&.cm-focused": { outline: "none" },
       "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "var(--selection)" },
     }),
-    EditorView.contentAttributes.of({ "aria-label": "Document editor", spellcheck: "false" }),
+    EditorView.contentAttributes.of({ "aria-label": "Document editor", spellcheck: "false", autocorrect: "off", autocapitalize: "off" }),
   ] });
 }
 export function hasLongLine(text: string) {

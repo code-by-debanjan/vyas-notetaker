@@ -4,8 +4,8 @@ import { useSettings } from "../state/settings";
 import { applyTheme } from "./theme";
 let writes = Promise.resolve();
 export async function flushSettings() {
-  const { wordWrap, fontSize, theme, draftCaching } = useSettings.getState();
-  writes = writes.catch(() => {}).then(() => saveSettings({ wordWrap, fontSize, theme, draftCaching }));
+  const { wordWrap, fontSize, theme, draftCaching, englishAutocorrect } = useSettings.getState();
+  writes = writes.catch(() => {}).then(() => saveSettings({ wordWrap, fontSize, theme, draftCaching, englishAutocorrect }));
   await writes;
 }
 
@@ -23,7 +23,7 @@ export function installSettings() {
   apply();
   void loadSettings().then(saved => {
     if (disposed) return;
-    if (saved && useSettings.getState() === before) useSettings.setState(saved);
+    useSettings.setState(saved && useSettings.getState() === before ? { ...saved, settingsLoaded: true } : { settingsLoaded: true });
     apply();
     unsubscribe = useSettings.subscribe(() => {
       apply(); clearTimeout(timer);
