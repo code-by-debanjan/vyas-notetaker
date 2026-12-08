@@ -44,12 +44,12 @@ jobs:
         run: npm run release:version -- $env:RELEASE_VERSION
       - name: Build frontend
         run: npm run build
-      - name: Test editor defaults, formatting and autocorrect
-        run: npm test -- tests/settings-defaults.test.ts tests/tab-editing.test.ts tests/bold.test.ts tests/list-editing.test.ts tests/autocorrect.test.ts
+      - name: Test editor defaults, formatting, autocorrect and highlighting
+        run: npm test -- tests/settings-defaults.test.ts tests/tab-editing.test.ts tests/bold.test.ts tests/list-editing.test.ts tests/autocorrect.test.ts tests/syntax-highlighting.test.ts tests/file-types.test.ts
       - name: Install Chromium for UI regression tests
         run: npx playwright install chromium
-      - name: Test editor defaults, formatting and autocorrect UI
-        run: npm run test:e2e -- --grep "Editor defaults and Tab editing|Markdown Bold|Bulleted and numbered lists|English autocorrect"
+      - name: Test editor defaults, formatting, autocorrect and highlighting UI
+        run: npm run test:e2e -- --grep "Editor defaults and Tab editing|Markdown Bold|Bulleted and numbered lists|English autocorrect|Programming syntax highlighting"
       - name: Test native code
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Audit dependencies

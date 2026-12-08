@@ -4,8 +4,8 @@ import { useSettings } from "../state/settings";
 import { applyTheme } from "./theme";
 let writes = Promise.resolve();
 export async function flushSettings() {
-  const { wordWrap, fontSize, theme, draftCaching, englishAutocorrect } = useSettings.getState();
-  writes = writes.catch(() => {}).then(() => saveSettings({ wordWrap, fontSize, theme, draftCaching, englishAutocorrect }));
+  const { wordWrap, fontSize, theme, draftCaching, englishAutocorrect, syntaxHighlighting } = useSettings.getState();
+  writes = writes.catch(() => {}).then(() => saveSettings({ wordWrap, fontSize, theme, draftCaching, englishAutocorrect, syntaxHighlighting }));
   await writes;
 }
 

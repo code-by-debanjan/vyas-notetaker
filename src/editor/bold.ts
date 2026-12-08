@@ -1,10 +1,10 @@
 import { isolateHistory } from "@codemirror/commands";
-import { ensureSyntaxTree } from "@codemirror/language";
 import { markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
 import type { Tree } from "@lezer/common";
 import { clearSelectionAnchor } from "./beginEndSelect";
 import { columnMode } from "./columnSelect";
+import { documentLanguage, formattingCompartment, markdownTree } from "./language";
 
 const transactions = new WeakMap<EditorState, Transaction | null>();
 
@@ -21,13 +21,13 @@ function exactStrong(state: EditorState, tree: Tree, from: number, to: number) {
 
 function createBoldTransaction(state: EditorState) {
   if (state.readOnly || state.selection.ranges.length !== 1 || state.field(columnMode, false)
-    || !markdownLanguage.isActiveAt(state, state.selection.main.from)) return null;
+    || formattingCompartment.get(state) !== documentLanguage) return null;
   let range = state.selection.main;
   if (range.empty || state.doc.lineAt(range.from).number !== state.doc.lineAt(range.to).number) return null;
   const text = state.sliceDoc(range.from, range.to);
   if (/^\s|\s$/.test(text)) return null;
   const lineEnd = state.doc.lineAt(range.to).to;
-  const tree = ensureSyntaxTree(state, lineEnd, 50);
+  const tree = markdownTree(state, lineEnd);
   if (!tree) return null;
   if (range.to - range.from > 4 && exactStrong(state, tree, range.from + 2, range.to - 2)) {
     range = range.anchor < range.head ? EditorSelection.range(range.from + 2, range.to - 2) : EditorSelection.range(range.to - 2, range.from + 2);
@@ -55,7 +55,7 @@ function createBoldTransaction(state: EditorState) {
     userEvent: "input.format.bold", scrollIntoView: true,
   });
   if (!remove) {
-    const nextTree = ensureSyntaxTree(transaction.state, lineEnd + 4, 50);
+    const nextTree = markdownTree(transaction.state, lineEnd + 4);
     if (!nextTree || !exactStrong(transaction.state, nextTree, range.from + 2, range.to + 2)) return null;
   }
   return transaction;
@@ -72,8 +72,8 @@ export function boldTransaction(state: EditorState) {
 export function boldBoundaryTransaction(state: EditorState, backward: boolean) {
   const range = state.selection.main;
   if (!range.empty || state.readOnly || state.selection.ranges.length !== 1 || state.field(columnMode, false)
-    || !markdownLanguage.isActiveAt(state, range.head)) return null;
-  const tree = ensureSyntaxTree(state, state.doc.lineAt(range.head).to, 50);
+    || formattingCompartment.get(state) !== documentLanguage) return null;
+  const tree = markdownTree(state, state.doc.lineAt(range.head).to);
   if (!tree) return null;
   let span: { from: number; to: number } | null = null;
   tree.iterate({ from: Math.max(0, range.head - 2), to: Math.min(state.doc.length, range.head + 2), enter(node) {
@@ -94,7 +94,7 @@ export function boldBoundaryTransaction(state: EditorState, backward: boolean) {
 export function hasBoldFormatting(state: EditorState) {
   const text = state.doc.toString();
   if (!text.includes("**") && !text.includes("__")) return false;
-  const tree = ensureSyntaxTree(state, state.doc.length, 100) ?? markdownLanguage.parser.parse(text);
+  const tree = markdownTree(state, state.doc.length, 100) ?? markdownLanguage.parser.parse(text);
   let found = false;
   tree.iterate({ enter(node) {
     if (node.name === "StrongEmphasis") found = true;

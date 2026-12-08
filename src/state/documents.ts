@@ -3,6 +3,7 @@ import { EditorState, type Text } from "@codemirror/state";
 import { createEditorState } from "../editor/state";
 import { useSettings } from "./settings";
 import { reconfigureAutocorrect } from "../editor/autocorrect";
+import { reconfigureSyntax } from "../editor/syntax";
 
 export type Document = {
   id: string; name: string; path: string | null; state: EditorState;
@@ -17,7 +18,8 @@ export type Document = {
 let untitled = 0;
 export function makeDocument(text = ""): Document {
   const settings = useSettings.getState();
-  const state = reconfigureAutocorrect(createEditorState(text, settings.wordWrap), null, settings.settingsLoaded && settings.englishAutocorrect);
+  const state = reconfigureSyntax(reconfigureAutocorrect(createEditorState(text, settings.wordWrap), null, settings.settingsLoaded && settings.englishAutocorrect),
+    null, settings.settingsLoaded && settings.syntaxHighlighting);
   return { id: crypto.randomUUID(), name: `Untitled-${++untitled}`, path: null,
     state, savedDoc: state.doc, isDirty: false, encoding: "utf-8", bom: false,
     eol: "LF", hadErrors: false, scroll: { top: 0, left: 0 } };
@@ -42,7 +44,9 @@ const initial = makeDocument();
 function active(documents: Document[], activeId: string | null) {
   documents = documents.map(document => {
     const settings = useSettings.getState();
-    const state = reconfigureAutocorrect(document.state, document.path, settings.settingsLoaded && settings.englishAutocorrect && !document.pending);
+    const state = reconfigureSyntax(
+      reconfigureAutocorrect(document.state, document.path, settings.settingsLoaded && settings.englishAutocorrect && !document.pending),
+      document.path, settings.settingsLoaded && settings.syntaxHighlighting && !document.pending);
     return state === document.state ? document : { ...document, state };
   });
   const document = documents.find(item => item.id === activeId) ?? documents[0] ?? null;
@@ -90,9 +94,12 @@ export const useDocuments = create<Documents>(set => ({
     ...document, scroll: { top, left },
   }), store.activeId)),
 }));
+export function refreshDocumentLanguages() {
+  useDocuments.setState(store => active(store.documents, store.activeId));
+}
 useSettings.subscribe((settings, previous) => {
-  if (settings.englishAutocorrect !== previous.englishAutocorrect || settings.settingsLoaded !== previous.settingsLoaded) {
-    useDocuments.setState(store => active(store.documents, store.activeId));
+  if (settings.englishAutocorrect !== previous.englishAutocorrect || settings.syntaxHighlighting !== previous.syntaxHighlighting || settings.settingsLoaded !== previous.settingsLoaded) {
+    refreshDocumentLanguages();
   }
 });
 export function currentDocument() {

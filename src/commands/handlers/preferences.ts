@@ -19,6 +19,11 @@ export function setupPreferencesCommands() {
     useSettings.setState({ englishAutocorrect: value, settingsLoaded: true });
     await flushSettings();
   } });
+  commands.register("preferences.syntaxHighlighting", { enabled: () => !useUI.getState().busy, run: async value => {
+    if (typeof value !== "boolean") throw new Error("Syntax highlighting must be enabled or disabled.");
+    useSettings.setState({ syntaxHighlighting: value, settingsLoaded: true });
+    await flushSettings();
+  } });
   commands.register("preferences.drafts", { enabled: () => !useUI.getState().busy, run: value => withFileOperation(async () => {
     if (typeof value !== "boolean") return;
     if (!value) for (const document of useDocuments.getState().documents) await ensureHydrated(document.id);

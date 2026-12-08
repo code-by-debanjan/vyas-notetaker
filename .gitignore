@@ -11,6 +11,9 @@ playwright-report/
 !/tests/bold.test.ts
 !/tests/list-editing.test.ts
 !/tests/autocorrect.test.ts
+!/tests/syntax-highlighting.test.ts
+!/tests/syntax-samples.ts
+!/tests/file-types.test.ts
 !/tests/e2e/
 /tests/e2e/*
 !/tests/e2e/fake-tauri.js
