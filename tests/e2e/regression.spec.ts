@@ -506,12 +506,219 @@ test.describe("Format and preferences", () => {
   });
 });
 
+test.describe("Bulleted and numbered lists", () => {
+  for (const [label, option, first, second, next] of [
+    ["Bulleted List", "Dash (-)", "- ", "- ", "- "],
+    ["Bulleted List", "Circle (\u25cb)", "\u25cb ", "\u25cb ", "\u25cb "],
+    ["Bulleted List", "Check (\u2713)", "\u2713 ", "\u2713 ", "\u2713 "],
+    ["Numbered List", "Numbers (1.)", "1. ", "2. ", "3. "],
+    ["Numbered List", "Alphabets (a.)", "a. ", "b. ", "c. "],
+    ["Numbered List", "Roman numerals (i.)", "i. ", "ii. ", "iii. "],
+  ]) {
+    test(`right-click ${label} applies ${option}, continues it and remembers later clicks`, async ({ app }) => {
+      await app.boot();
+      const original = "  alpha\n\n\tbeta";
+      await app.open("C:\\notes\\styles.txt", original);
+      const editor = app.page.locator(".cm-content");
+      await editor.focus();
+      await app.page.keyboard.press("Control+a");
+      await app.button(label).click({ button: "right" });
+      const menu = app.page.getByRole("menu", { name: `${label} styles` });
+      await expect(menu).toBeVisible();
+      await menu.getByRole("menuitemradio", { name: option, exact: true }).click();
+      await app.expectText(`  ${first}alpha\n\n\t${second}beta`);
+      await expect(editor).toBeFocused();
+      expect(await app.page.evaluate(() => getSelection()?.toString())).toContain("beta");
+      await app.page.keyboard.press("Control+End");
+      await app.page.keyboard.press("Enter");
+      await app.expectText(`  ${first}alpha\n\n\t${second}beta\n\t${next}`);
+      await app.page.keyboard.press("Enter");
+      await app.expectText(`  ${first}alpha\n\n\t${second}beta\n\t`);
+      await app.page.keyboard.press("Control+z");
+      await app.page.keyboard.press("Control+z");
+      await app.page.keyboard.press("Control+z");
+      await app.expectText(original);
+      await app.expectClean("styles.txt");
+      await app.button(label).click();
+      await app.expectText(`  ${first}alpha\n\n\t${second}beta`);
+      await app.queueDialog("C:\\notes\\chosen-style.txt");
+      await app.menu("file.saveAs");
+      await app.expectClean("chosen-style.txt");
+      expect(await app.disk("C:\\notes\\chosen-style.txt")).toBe(`  ${first}alpha\n\n\t${second}beta`);
+      await expect(app.page.getByRole("dialog", { name: "Formatting cannot be saved" })).toHaveCount(0);
+    });
+  }
+  test("style menus convert existing lists, support keyboard navigation and dismiss without editing", async ({ app }) => {
+    await app.boot();
+    await app.page.setViewportSize({ width: 640, height: 400 });
+    await app.open("C:\\notes\\convert.txt", "- one\n- two");
+    const editor = app.page.locator(".cm-content");
+    await editor.focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bulleted List").click({ button: "right" });
+    const menu = app.page.getByRole("menu", { name: "Bulleted List styles" });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await app.button("Bulleted List").click({ button: "right" });
+    await app.page.keyboard.press("ArrowDown");
+    await app.page.keyboard.press("Enter");
+    await app.expectText("\u25cb one\n\u25cb two");
+    await expect(editor).toBeFocused();
+    await app.button("Bulleted List").click({ button: "right" });
+    await menu.getByRole("menuitemradio", { name: "Circle (\u25cb)" }).click();
+    await app.expectText("\u25cb one\n\u25cb two");
+    await app.button("Bulleted List").focus();
+    await app.page.keyboard.press("Shift+F10");
+    await expect(menu.getByRole("menuitemradio", { name: "Circle (\u25cb)" })).toBeFocused();
+    await app.page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(app.button("Bulleted List")).toBeFocused();
+    await app.expectText("\u25cb one\n\u25cb two");
+    await app.page.keyboard.press("Shift+F10");
+    await app.page.keyboard.press("Tab");
+    await expect(menu).toHaveCount(0);
+    await expect(app.button("Find...")).toBeFocused();
+    await app.button("Bulleted List").click({ button: "right" });
+    await app.page.locator(".status-bar").click();
+    await expect(menu).toHaveCount(0);
+    await app.expectText("\u25cb one\n\u25cb two");
+    await app.open("C:\\notes\\roman.txt", "a. one\nb. two");
+    await editor.focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Numbered List").click({ button: "right" });
+    await app.page.keyboard.press("End");
+    await app.page.keyboard.press("Enter");
+    await app.expectText("i. one\nii. two");
+    await app.menu("edit.undo");
+    await app.expectText("a. one\nb. two");
+    await app.menu("format.numberedList");
+    await app.expectText("i. one\nii. two");
+  });
+  for (const [label, command, expected] of [
+    ["Bulleted List", "format.bulletedList", "  - alpha\n\n\t- beta\nlast"],
+    ["Numbered List", "format.numberedList", "  1. alpha\n\n\t2. beta\nlast"],
+  ] as const) {
+    test(`${label} toolbar and menu share selection-preserving, undoable transformations`, async ({ app }) => {
+      await app.boot();
+      const original = "  alpha\n\n\tbeta\nlast";
+      await app.open("C:\\notes\\list.txt", original);
+      const editor = app.page.locator(".cm-content");
+      await editor.focus();
+      await app.page.keyboard.press("Control+Home");
+      for (let index = 0; index < 3; index++) await app.page.keyboard.press("Shift+ArrowDown");
+      await expect(app.button(label)).toBeEnabled();
+      await app.button(label).click();
+      await app.expectText(expected);
+      await expect(editor).toBeFocused();
+      const selection = await app.page.evaluate(() => getSelection()?.toString());
+      expect(selection).toContain("alpha");
+      expect(selection).toContain("beta");
+      expect(selection).not.toContain("last");
+      await app.page.keyboard.press("Control+z");
+      await app.expectText(original);
+      await app.expectClean("list.txt");
+      await app.page.keyboard.press("Control+y");
+      await app.expectText(expected);
+      await app.menu(command);
+      await app.expectText(original);
+      await app.expectClean("list.txt");
+    });
+  }
+  for (const [text, continued, exited] of [
+    ["  - item", "  - item\n  - ", "  - item\n  "],
+    ["3. item", "3. item\n4. ", "3. item\n"],
+  ]) {
+    test(`Enter continues and exits ${text.trim()} as isolated undo steps`, async ({ app }) => {
+      await app.boot();
+      await app.open("C:\\notes\\enter.md", text);
+      await app.page.locator(".cm-content").focus();
+      await app.page.keyboard.press("Control+End");
+      await app.page.keyboard.press("Enter");
+      await app.expectText(continued);
+      await app.page.keyboard.press("Enter");
+      await app.expectText(exited);
+      await app.page.keyboard.press("Control+z");
+      await app.expectText(continued);
+      await app.page.keyboard.press("Control+z");
+      await app.expectText(text);
+      await app.expectClean("enter.md");
+    });
+  }
+  test("mixed selections, fenced code, column mode and comparison disable list controls", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\mixed.txt", "- one\nplain");
+    const bullet = app.button("Bulleted List"), numbered = app.button("Numbered List");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await expect(bullet).toBeDisabled();
+    await expect(numbered).toBeDisabled();
+    await app.menu("format.bulletedList");
+    await app.menu("format.numberedList");
+    await app.expectText("- one\nplain");
+    await app.expectClean("mixed.txt");
+    await app.open("C:\\notes\\code.md", "```\n- code\n```");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("ArrowDown");
+    await app.page.keyboard.press("End");
+    await expect(bullet).toBeDisabled();
+    await expect(numbered).toBeDisabled();
+    await app.page.keyboard.press("Enter");
+    await app.expectText("```\n- code\n\n```");
+    await app.open("C:\\notes\\column.txt", "- item");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+End");
+    await app.page.keyboard.press("Alt+Shift+b");
+    await expect(bullet).toBeDisabled();
+    await expect(numbered).toBeDisabled();
+    await app.page.keyboard.press("Alt+Shift+b");
+    await app.menu("tools.compare");
+    const picker = app.page.getByRole("dialog", { name: "Compare Files" });
+    await picker.getByRole("button", { name: "Compare", exact: true }).click();
+    await expect(app.page.locator(".status-bar")).toContainText("Comparison");
+    await expect(bullet).toBeDisabled();
+    await expect(numbered).toBeDisabled();
+  });
+  test("lists in an unsaved note save and reopen as literal text without a formatting warning", async ({ app }) => {
+    await app.boot();
+    await expect(app.button("Numbered List")).toBeEnabled();
+    await app.button("Numbered List").click();
+    await app.expectText("1. ");
+    await app.page.keyboard.type("one");
+    await app.page.keyboard.press("Enter");
+    await app.page.keyboard.type("two");
+    await app.expectText("1. one\n2. two");
+    await app.queueDialog("C:\\notes\\saved-list.txt");
+    await app.button("Save").click();
+    await app.expectClean("saved-list.txt");
+    expect(await app.disk("C:\\notes\\saved-list.txt")).toBe("1. one\n2. two");
+    await expect(app.page.getByRole("dialog", { name: "Formatting cannot be saved" })).toHaveCount(0);
+    await app.menu("file.close");
+    await app.open("C:\\notes\\saved-list.txt");
+    await app.expectText("1. one\n2. two");
+    await app.expectClean("saved-list.txt");
+  });
+  test("Enter in the middle of an item or with a selection keeps normal editing behavior", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\ordinary.txt", "- hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    for (let index = 0; index < 4; index++) await app.page.keyboard.press("ArrowRight");
+    await app.page.keyboard.press("Enter");
+    expect(await app.editorText()).toMatch(/^- he\n\s*llo$/);
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("- hello");
+    await app.page.keyboard.press("Control+a");
+    await app.page.keyboard.press("Enter");
+    await app.expectText("\n");
+  });
+});
+
 test.describe("Markdown Bold", () => {
   test("Bold and all toolbar actions stay fully visible in narrow desktop windows", async ({ app }) => {
     await app.boot();
-    for (const width of [640, 719, 720, 799, 800, 1000]) {
+    for (const width of [640, 719, 720, 799, 800, 1000, 1099, 1100, 1280]) {
       await app.page.setViewportSize({ width, height: 400 });
-      for (const button of ["New", "Open...", "Save", "Cut", "Copy", "Paste", "Undo", "Redo", "Bold", "Find..."]) {
+      for (const button of ["New", "Open...", "Save", "Cut", "Copy", "Paste", "Undo", "Redo", "Bold", "Bulleted List", "Numbered List", "Find..."]) {
         await expect(app.button(button)).toBeInViewport({ ratio: 1 });
       }
     }

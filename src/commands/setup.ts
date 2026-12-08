@@ -17,6 +17,8 @@ import { setupCompareCommands } from "./handlers/compare";
 import { setupSessionCommands } from "./handlers/session";
 import { setupPreferencesCommands } from "./handlers/preferences";
 import { boldTransaction } from "../editor/bold";
+import { listStyles, listTransaction } from "../editor/lists";
+import { rememberListStyle, useListStyles } from "../state/listStyles";
 import { useUI } from "../state/ui";
 import { useCompare } from "../state/compare";
 
@@ -62,11 +64,15 @@ export function setupCommands() {
     enabled: () => !!useDocuments.getState().document && redoDepth(currentDocument().state) > 0,
   });
   commands.register("format.wordWrap", { run: () => useSettings.getState().toggleWrap() });
+  const formattingDocument = () => {
+    const document = useDocuments.getState().document;
+    return document && !document.pending && !useUI.getState().busy && !useUI.getState().restoring
+      && !useCompare.getState().active ? document : null;
+  };
   commands.register("format.bold", {
     enabled: () => {
-      const document = useDocuments.getState().document;
-      return !!document && !document.pending && !useUI.getState().busy && !useUI.getState().restoring
-        && !useCompare.getState().active && !!boldTransaction(document.state);
+      const document = formattingDocument();
+      return !!document && !!boldTransaction(document.state);
     },
     run: () => {
       const document = currentDocument();
@@ -75,4 +81,23 @@ export function setupCommands() {
       useDocuments.getState().updateState(transaction.state, document.id);
     },
   });
+  for (const [id, kind] of [["format.bulletedList", "bullet"], ["format.numberedList", "numbered"]] as const) {
+    commands.register(id, {
+      enabled: () => {
+        const document = formattingDocument();
+        const styles = useListStyles.getState();
+        return !!document && !!listTransaction(document.state, kind, styles[kind], false, styles.numbered);
+      },
+      run: argument => {
+        const document = currentDocument();
+        const option = argument === undefined ? undefined : listStyles[kind].find(option => option.style === argument);
+        if (argument !== undefined && !option) throw new Error("Choose a supported style for this list type.");
+        const style = option?.style ?? useListStyles.getState()[kind];
+        const transaction = listTransaction(document.state, kind, style, option !== undefined, useListStyles.getState().numbered);
+        if (!transaction) throw new Error("Select plain editable lines or a single list type outside fenced code.");
+        if (option) rememberListStyle(style);
+        useDocuments.getState().updateState(transaction.state, document.id);
+      },
+    });
+  }
 }

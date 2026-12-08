@@ -10,8 +10,11 @@ import { columnExtensions } from "./columnSelect";
 import { tabEditing } from "./tabEditing";
 import { documentLanguage, formattingCompartment } from "./language";
 import { boldBoundaryTransaction } from "./bold";
+import { continueList } from "./lists";
+import { useListStyles } from "../state/listStyles";
 
 export const wrapCompartment = new Compartment();
+const listEditing = keymap.of([{ key: "Enter", run: view => continueList(view, useListStyles.getState().numbered) }]);
 export const MAX_FORMATTING_LENGTH = 1_000_000;
 const boldBoundaryKeys = ["Backspace", "Delete"].map(key => ({ key, run: (view: EditorView) => {
   if (view.composing) return false;
@@ -39,7 +42,7 @@ export function createEditorState(text = "", wrap = false) {
   return EditorState.create({ doc: text, extensions: [
     history(), drawSelection(), searchHighlights, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
-    tabEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
+    tabEditing, listEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
     EditorState.transactionExtender.of(transaction => {
       if (!transaction.docChanged) return null;
