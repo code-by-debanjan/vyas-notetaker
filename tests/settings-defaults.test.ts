@@ -34,7 +34,7 @@ test("a fresh profile applies Light to the frontend and native window without wr
 });
 
 test.each<Preferences["theme"]>(["light", "dark", "system"])("saved %s is preserved on load and subsequent saves", async theme => {
-  const saved: Preferences = { wordWrap: true, fontSize: 18, theme, draftCaching: false };
+  const saved: Preferences = { wordWrap: true, fontSize: 18, theme, draftCaching: false, englishAutocorrect: true };
   vi.mocked(ipc.loadSettings).mockResolvedValue(saved);
   dispose = installSettings();
   await vi.advanceTimersByTimeAsync(200);

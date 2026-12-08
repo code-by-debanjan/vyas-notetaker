@@ -5,7 +5,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 const fakeBackend = readFileSync(fileURLToPath(new URL("./fake-tauri.js", import.meta.url)), "utf8");
 const shortcuts = JSON.parse(readFileSync(fileURLToPath(new URL("../../shared/shortcuts.json", import.meta.url)), "utf8")) as Record<string, unknown>;
 
-type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string>; settings?: unknown };
+type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string>; settings?: unknown; delaySettings?: boolean };
 declare global { interface Window { __FAKE__: any } }
 
 class App {
@@ -17,6 +17,7 @@ class App {
       for (const [path, text] of Object.entries(seed.files ?? {})) fake.files.set(path, text);
       fake.workspace = seed.workspace ?? null;
       fake.settings = seed.settings ?? null;
+      if (seed.delaySettings) fake.settingsGate = new Promise(resolve => { fake.releaseSettings = resolve; });
       for (const [id, text] of Object.entries(seed.drafts ?? {})) fake.drafts.set(id, text);
     }, seed);
     await this.page.goto("/");
@@ -503,6 +504,193 @@ test.describe("Format and preferences", () => {
     await app.boot();
     await app.menu("app.about");
     await expect(app.page.getByRole("dialog").filter({ hasText: "1.0.0" })).toBeVisible();
+  });
+});
+
+test.describe("English autocorrect", () => {
+  async function ready(app: App, seed: Seed = {}) {
+    await app.boot(seed);
+    await expect(app.page.getByText(/^English autocorrect is loading\./)).toHaveCount(0);
+  }
+  test("default-on corrections preserve case and Undo restores the typo without removing its boundary", async ({ app }) => {
+    await ready(app);
+    await app.type("teh ");
+    await app.expectText("the ");
+    await app.expectDirty("Untitled-1");
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("teh ");
+    await app.page.keyboard.press("ArrowLeft");
+    await app.page.keyboard.press("ArrowRight");
+    await app.expectText("teh ");
+    await app.type("Teh, TEH! tEh ");
+    await app.expectText("teh The, THE! tEh ");
+    await app.queueDialog("C:\\notes\\autocorrect.txt");
+    await app.button("Save").click();
+    await app.expectClean("autocorrect.txt");
+    expect(await app.disk("C:\\notes\\autocorrect.txt")).toBe("teh The, THE! tEh ");
+  });
+  test("addresses, contractions, unknown words and pre-existing or pasted text remain unchanged", async ({ app }) => {
+    await ready(app);
+    await app.open("C:\\notes\\existing.txt", "teh");
+    await app.type(" ");
+    await app.expectText("teh ");
+    await app.page.locator(".cm-content").evaluate(element => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", "teh");
+      element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+    });
+    await app.page.keyboard.type(" ");
+    await app.expectText("teh teh ");
+    const literal = "teh.com teh@example.com https://teh.test teh's xyzzy ";
+    await app.type(literal);
+    await app.expectText("teh teh " + literal);
+    await app.type("teh.");
+    await app.expectText("teh teh " + literal + "teh.");
+    await app.page.keyboard.type(" ");
+    await app.expectText("teh teh " + literal + "the. ");
+  });
+  for (const [prefix, suffix] of [
+    ["`code ", "`"], ["`code ", ""], ["```\n", "\n```"],
+    ['<span title="a ', '">'], ["<span> ", "</span>"], ["[label](url (", ""],
+  ]) {
+    test(`Markdown code, HTML and destinations are protected (${JSON.stringify([prefix, suffix])})`, async ({ app }) => {
+      await ready(app);
+      await app.open("C:\\notes\\protected.md", prefix + suffix);
+      const editor = app.page.locator(".cm-content");
+      await editor.focus();
+      await app.page.keyboard.press("Control+Home");
+      for (let index = 0; index < prefix.length; index++) await app.page.keyboard.press("ArrowRight");
+      await app.page.keyboard.type("teh ");
+      await app.expectText(prefix + "teh " + suffix);
+    });
+  }
+  test("disabled preference is written and survives reloading persisted settings; inactive documents also update", async ({ app }) => {
+    await ready(app);
+    await app.open("C:\\notes\\inactive.txt", "");
+    await app.menu("app.preferences");
+    const preferences = app.page.getByRole("dialog", { name: "Preferences", exact: true });
+    const checkbox = preferences.getByRole("checkbox", { name: "English autocorrect", exact: true });
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.englishAutocorrect)).toBe(false);
+    await preferences.getByRole("button", { name: "Close", exact: true }).click();
+    await app.tab("Untitled-1").click();
+    await app.type("teh ");
+    await app.expectText("teh ");
+    await app.tab("inactive.txt").click();
+    await app.type("teh ");
+    await app.expectText("teh ");
+    const settings = await app.page.evaluate(() => window.__FAKE__.settings);
+    const page = await app.page.context().newPage();
+    const restarted = new App(page);
+    await ready(restarted, { settings });
+    await restarted.type("teh ");
+    await restarted.expectText("teh ");
+    await restarted.menu("app.preferences");
+    await expect(page.getByRole("checkbox", { name: "English autocorrect", exact: true })).not.toBeChecked();
+    await page.close();
+    await app.menu("app.preferences");
+    await checkbox.check();
+    await preferences.getByRole("button", { name: "Close", exact: true }).click();
+    await app.type("teh ");
+    await app.expectText("teh the ");
+  });
+  test("legacy settings lacking the preference default to on without losing other choices", async ({ app }) => {
+    await ready(app, { settings: { wordWrap: true, fontSize: 18, theme: "dark", draftCaching: false } });
+    await app.type("teh ");
+    await app.expectText("the ");
+    await app.menu("app.preferences");
+    await expect(app.page.getByRole("checkbox", { name: "English autocorrect", exact: true })).toBeChecked();
+    await expect(app.page.getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
+    await expect(app.page.locator("html")).toHaveCSS("--editor-size", "18px");
+  });
+  test("typing stays unchanged while saved preferences are still loading", async ({ app }) => {
+    await app.boot({ delaySettings: true, settings: { wordWrap: false, fontSize: 14, theme: "light", draftCaching: true, englishAutocorrect: false } });
+    await expect(app.page.getByText(/^English autocorrect is loading\./)).toBeVisible();
+    await app.type("teh ");
+    await app.expectText("teh ");
+    await app.page.evaluate(() => window.__FAKE__.releaseSettings());
+    await app.menu("app.preferences");
+    const preferences = app.page.getByRole("dialog", { name: "Preferences", exact: true });
+    await expect(preferences.getByRole("checkbox", { name: "English autocorrect", exact: true })).not.toBeChecked();
+    await preferences.getByRole("button", { name: "Close", exact: true }).click();
+    await app.type("teh ");
+    await app.expectText("teh teh ");
+  });
+  test("Save As and rename update file-type eligibility without rewriting existing text", async ({ app }) => {
+    await ready(app);
+    await app.open("C:\\notes\\code.py", "");
+    await app.type("teh ");
+    await app.expectText("teh ");
+    await app.queueDialog("C:\\notes\\prose.TXT");
+    await app.menu("file.saveAs");
+    await app.expectClean("prose.TXT");
+    await app.type("teh ");
+    await app.expectText("teh the ");
+    await app.menu("file.rename");
+    const rename = app.page.getByRole("dialog", { name: "Rename file" });
+    await rename.getByLabel("File name").fill("code.js");
+    await rename.getByRole("button", { name: "Rename", exact: true }).click();
+    await app.expectActive("code.js");
+    await app.type("teh ");
+    await app.expectText("teh the teh ");
+  });
+  test("restored text is untouched, but newly typed prose remains eligible", async ({ app }) => {
+    await ready(app, {
+      workspace: { version: 1, activeId: "restored", draftCaching: true, tabs: [{
+        id: "restored", path: null, name: "Untitled-1", encoding: "utf-8", bom: false, eol: "LF",
+        isDirty: true, hasDraft: true, anchor: 3, head: 3, top: 0, left: 0,
+      }] }, drafts: { restored: "teh" },
+    });
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.type(" ");
+    await app.expectText("teh ");
+    await app.page.keyboard.type("teh ");
+    await app.expectText("teh the ");
+  });
+  test("Enter, list continuation and Tab preserve their boundaries when autocorrection is undone", async ({ app }) => {
+    await ready(app);
+    for (const [prefix, key, boundary] of [["", "Enter", "\n"], ["- ", "Enter", "\n- "], ["", "Tab", "\t"]]) {
+      await app.open(`C:\\notes\\boundary-${key}-${prefix.length}.txt`, prefix);
+      await app.type("teh");
+      await app.page.keyboard.press(key);
+      await app.expectText(prefix + "the" + boundary);
+      await app.page.keyboard.press("Control+z");
+      await app.expectText(prefix + "teh" + boundary);
+    }
+  });
+  test("composition does not change the typed word", async ({ app }) => {
+    await ready(app);
+    const editor = app.page.locator(".cm-content");
+    await editor.focus();
+    await editor.dispatchEvent("compositionstart", { data: "" });
+    await app.page.keyboard.type("teh ");
+    await app.expectText("teh ");
+    await editor.dispatchEvent("compositionend", { data: "teh " });
+    await app.page.keyboard.press("ArrowLeft");
+    await app.expectText("teh ");
+  });
+  for (const failure of ["missing", "invalid"]) {
+    test(`${failure} bundled data reports an actionable error while typing and the off switch remain available`, async ({ app }) => {
+      await app.page.route("**/shared/english-autocorrect.json*", route => failure === "missing" ? route.abort()
+        : route.fulfill({ contentType: "application/javascript", body: 'export default {version:1,language:"en",license:"MIT",corrections:{teh:42}};' }));
+      await app.boot();
+      await expect(app.errorDialog).toContainText("English autocorrect is unavailable");
+      await expect(app.errorDialog).toContainText("Disable English autocorrect in Preferences or reinstall");
+      await app.errorDialog.getByRole("button", { name: "Close", exact: true }).click();
+      await app.type("teh ");
+      await app.expectText("teh ");
+      await app.menu("app.preferences");
+      await app.page.getByRole("checkbox", { name: "English autocorrect", exact: true }).uncheck();
+      await app.page.getByRole("dialog", { name: "Preferences", exact: true }).getByRole("button", { name: "Close", exact: true }).click();
+      await expect(app.page.getByRole("alert").filter({ hasText: "English autocorrect is unavailable" })).toHaveCount(0);
+    });
+  }
+  test("corrections continue without network access after loading the local bundle", async ({ app }) => {
+    await ready(app);
+    await app.page.context().setOffline(true);
+    await app.type("teh recieve ");
+    await app.expectText("the receive ");
   });
 });
 

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { EditorState, type Text } from "@codemirror/state";
 import { createEditorState } from "../editor/state";
 import { useSettings } from "./settings";
+import { reconfigureAutocorrect } from "../editor/autocorrect";
 
 export type Document = {
   id: string; name: string; path: string | null; state: EditorState;
@@ -15,7 +16,8 @@ export type Document = {
 };
 let untitled = 0;
 export function makeDocument(text = ""): Document {
-  const state = createEditorState(text, useSettings.getState().wordWrap);
+  const settings = useSettings.getState();
+  const state = reconfigureAutocorrect(createEditorState(text, settings.wordWrap), null, settings.settingsLoaded && settings.englishAutocorrect);
   return { id: crypto.randomUUID(), name: `Untitled-${++untitled}`, path: null,
     state, savedDoc: state.doc, isDirty: false, encoding: "utf-8", bom: false,
     eol: "LF", hadErrors: false, scroll: { top: 0, left: 0 } };
@@ -38,6 +40,11 @@ type Documents = {
 };
 const initial = makeDocument();
 function active(documents: Document[], activeId: string | null) {
+  documents = documents.map(document => {
+    const settings = useSettings.getState();
+    const state = reconfigureAutocorrect(document.state, document.path, settings.settingsLoaded && settings.englishAutocorrect && !document.pending);
+    return state === document.state ? document : { ...document, state };
+  });
   const document = documents.find(item => item.id === activeId) ?? documents[0] ?? null;
   return { documents, activeId: document?.id ?? null, document };
 }
@@ -83,6 +90,11 @@ export const useDocuments = create<Documents>(set => ({
     ...document, scroll: { top, left },
   }), store.activeId)),
 }));
+useSettings.subscribe((settings, previous) => {
+  if (settings.englishAutocorrect !== previous.englishAutocorrect || settings.settingsLoaded !== previous.settingsLoaded) {
+    useDocuments.setState(store => active(store.documents, store.activeId));
+  }
+});
 export function currentDocument() {
   const document = useDocuments.getState().document;
   if (!document) throw new Error("No document is open.");

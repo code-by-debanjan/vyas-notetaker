@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { commands } from "./commands/registry";
 import { setupCommands } from "./commands/setup";
 import { onMenuCommand, onWindowFocus, onCloseRequested } from "./platform/ipc";
@@ -26,6 +26,7 @@ import { useSettings } from "./state/settings";
 import { wrapCompartment } from "./editor/state";
 import { documentLanguage, formattingCompartment } from "./editor/language";
 import { EditorView } from "@codemirror/view";
+import { initializeAutocorrect } from "./editor/autocorrectData";
 
 const CompareView = lazy(() => import("./compare/CompareView").then(module => ({ default: module.CompareView })));
 const ComparePicker = lazy(() => import("./compare/ComparePicker").then(module => ({ default: module.ComparePicker })));
@@ -48,6 +49,18 @@ export default function App() {
   const wrapLimited = useDocuments(state => !!state.document && wrap && wrapCompartment.get(state.document.state) !== EditorView.lineWrapping);
   const formattingLimited = useDocuments(state => !!state.document && formattingCompartment.get(state.document.state) !== documentLanguage);
   const comparing = useCompare(state => state.active);
+  const englishAutocorrect = useSettings(state => state.englishAutocorrect);
+  const settingsLoaded = useSettings(state => state.settingsLoaded);
+  const [autocorrectStatus, setAutocorrectStatus] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    if (!settingsLoaded || !englishAutocorrect) return;
+    let disposed = false;
+    setAutocorrectStatus("loading");
+    void initializeAutocorrect().then(() => { if (!disposed) setAutocorrectStatus("ready"); }).catch(error => {
+      if (!disposed) { setAutocorrectStatus("failed"); reportError(error); }
+    });
+    return () => { disposed = true; };
+  }, [settingsLoaded, englishAutocorrect]);
   useEffect(() => {
     const settings = installSettings();
     const recovery = installRecovery();
@@ -65,6 +78,8 @@ export default function App() {
     <Toolbar />
     {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
+    {englishAutocorrect && autocorrectStatus === "loading" && <p className="banner" role="status">English autocorrect is loading. Typing remains available and unchanged until it is ready.</p>}
+    {englishAutocorrect && autocorrectStatus === "failed" && <p className="banner" role="alert">English autocorrect is unavailable. Typing is unchanged. Disable it in Preferences or reinstall Vyas to restore its bundled data.</p>}
     {wrapLimited && <p className="banner" role="status">Wrapping is disabled for very long lines.</p>}
     {formattingLimited && <p className="banner" role="status">Bold editing and preview are disabled for documents with 1,000,000 or more characters or lines longer than 20,000 characters. Formatting markers remain in the text.</p>}
     {missing && <div className="banner" role="alert">File not found. It may have been moved or deleted.

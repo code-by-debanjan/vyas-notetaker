@@ -14,6 +14,11 @@ export function setupPreferencesCommands() {
   commands.register("preferences.theme", { run: value => {
     if (value === "system" || value === "light" || value === "dark") useSettings.setState({ theme: value });
   } });
+  commands.register("preferences.englishAutocorrect", { enabled: () => !useUI.getState().busy, run: async value => {
+    if (typeof value !== "boolean") throw new Error("English autocorrect must be enabled or disabled.");
+    useSettings.setState({ englishAutocorrect: value, settingsLoaded: true });
+    await flushSettings();
+  } });
   commands.register("preferences.drafts", { enabled: () => !useUI.getState().busy, run: value => withFileOperation(async () => {
     if (typeof value !== "boolean") return;
     if (!value) for (const document of useDocuments.getState().documents) await ensureHydrated(document.id);
