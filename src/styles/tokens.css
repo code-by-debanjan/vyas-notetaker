@@ -181,7 +181,7 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .status-details > span { flex-shrink: 0; white-space: nowrap; }
 .status-details > span + span { padding-left: 12px; border-left: 1px solid var(--border); }
 .status-bar .save-notice { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.status-file-path { flex: 1 1 0; min-width: 100px; height: 100%; padding: 0 0 0 12px; border: 0; border-left: 1px solid var(--border); background: transparent; color: inherit; text-align: left; direction: ltr; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-file-path { flex: 1 1 0; min-width: 100px; height: 100%; padding: 0 0 0 12px; border: 0; border-left: 1px solid var(--border); background: transparent; color: inherit; text-align: right; direction: ltr; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status-file-path:not(:disabled):hover { background: var(--surface-hover); }
 .file-path-dialog { width: min(640px, calc(100% - 32px)); }
 .file-path-dialog textarea { display: block; width: 100%; margin-top: 8px; padding: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); font: inherit; overflow-wrap: anywhere; resize: vertical; }
