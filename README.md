@@ -13,12 +13,13 @@ A local, offline plain-text editor for notes, checklists, drafts, and everyday t
 [Download](https://github.com/code-by-debanjan/vyas-notetaker/releases) ·
 [Get started](#your-first-note-in-a-minute) ·
 [Features](#a-closer-look) ·
+[Tech stack](#technology-stack) ·
 [Developer setup](#for-developers) ·
 [Report an issue](https://github.com/code-by-debanjan/vyas-notetaker/issues)
 
 </div>
 
-![Vyas Notetaker in light mode, with a weekly notes document, two rounded and raised tabs, a compact editing toolbar and a document status bar](docs/screenshots/editor-light.png)
+![Vyas Notetaker in Light mode with line numbers, Markdown bold preview, bulleted and numbered lists, three document tabs and the formatting toolbar](docs/screenshots/editor-light.png)
 
 *Browser-preview screenshot with sample text. Native menus and OS dialogs are not shown.*
 
@@ -39,6 +40,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | --- | --- |
 | **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
 | **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
+| **Line numbers** | A theme-aware gutter on the left numbers every document line, including blank lines. Numbers update as you edit and stay visible while scrolling horizontally; wrapped continuations share their original line number. Numbers are not part of the text or saved files. |
 | **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
 | **Bulleted and numbered lists** | Use the separate Bulleted List and Numbered List buttons or Format-menu commands on the current line or selected lines. Right-click either button to choose dash/circle/check bullets or numeric/alphabetic/Roman numbering. Markers stay literal text in every file type. Enter continues an item; Enter on an empty item exits the list. |
 | **English autocorrect** | Default-on, offline correction using 1,000 bundled English typo mappings in text, Markdown and untitled notes. Disable it in Preferences at any time; Undo restores the original typed word while retaining its boundary. |
@@ -160,7 +162,7 @@ options that fit the task:
 Preview matches before using **Replace All**, especially with regular expressions.
 Use Undo if a replacement is not what you intended.
 
-![Vyas Notetaker in dark mode with rounded tabs, the Find and Replace panel, match options, search modes and three search matches](docs/screenshots/search-dark.png)
+![Vyas Notetaker in Dark mode with line numbers, three highlighted search matches and the Find and Replace panel positioned beside the text](docs/screenshots/search-dark.png)
 
 ### Compare drafts
 
@@ -199,7 +201,7 @@ tab before it closes.
 Open **Preferences** and turn off **Cache unsaved drafts (plaintext)** if you
 do not want that caching. Explicit saves and separate backups remain important.
 
-![Preferences dialog showing System, Light and Dark themes and the plaintext draft-caching option](docs/screenshots/preferences.png)
+![Preferences dialog showing System, Light and Dark themes, syntax highlighting, plaintext draft caching and English autocorrect](docs/screenshots/preferences.png)
 
 *Screenshots are captured from the actual browser preview with sample text.
 Native file operations, desktop menus, and OS dialogs are not shown.*
@@ -328,6 +330,8 @@ the System theme have contrast-tested colors, including over search and
 selection backgrounds. Bold preview and Markdown-aware list/autocorrect
 protections work independently of this switch.
 
+![PowerShell syntax highlighting in Dark mode, with line numbers, colored keywords, variables and strings, and the resolved language in the status bar](docs/screenshots/syntax-dark.png)
+
 All 84 programming, scripting, SQL, build/installer, web, structured-data and configuration groups in
 [file-types.json](shared/file-types.json) are included. The
 [language registry](src/editor/syntax.ts) maps their extensions directly from
@@ -429,8 +433,25 @@ for distribution.
 
 ## For developers
 
-Vyas uses **Tauri 2 + React + TypeScript**, with CodeMirror 6 for editing and a
-Rust native layer for files and sessions.
+### Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Desktop application | **Tauri 2**, using the operating system's WebView; **WebView2** on Windows. |
+| User interface | **React 19** and **TypeScript 6**. |
+| Native layer | **Rust (2024 edition)** for local files, encodings, sessions, recovery and OS integration. |
+| Text editor | **CodeMirror 6** for editing, line-number gutters, selections, history and search decorations. |
+| Syntax highlighting | **Lezer** parsers, CodeMirror language packages and bundled legacy/custom lexical modes. |
+| State management | **Zustand 5**. |
+| Styling and icons | **CSS variables** for Light/Dark/System themes; **Lucide React** icons. |
+| Local storage | Local text files and JSON settings/session metadata, with optional plaintext draft caching; **no cloud backend or database server**. |
+| Build tooling | **Vite 8**, **npm** and **Cargo**. |
+| Tests | **Vitest 4**, **Playwright** and Rust's built-in test runner. |
+| CI and packaging | **GitHub Actions** and the **Tauri CLI** for platform packages. |
+
+Dependency declarations are in [package.json](package.json) and
+[Cargo.toml](src-tauri/Cargo.toml). The desktop frontend talks to Rust through
+Tauri commands; everyday editing does not require a separate backend service.
 
 <details>
 <summary><strong>Set up, run, and test locally</strong></summary>
@@ -508,8 +529,9 @@ checksums as a workflow artifact. Enter a `major.minor.patch` version without a
 publish a release.
 
 Most JavaScript tests are local and excluded from version control. The theme
-defaults, Tab-editing, Bold, list-editing and autocorrect unit tests and the UI regression suite are tracked;
-Windows CI runs these regression checks on a clean checkout.
+defaults, Tab-editing, Bold, list-editing, autocorrect, syntax-highlighting and
+file-type unit tests and the UI regression suite are tracked. Windows CI runs
+these regression checks, including line-number UI coverage, on a clean checkout.
 
 </details>
 

@@ -1,5 +1,5 @@
 import { Compartment, EditorState, type StateEffect } from "@codemirror/state";
-import { drawSelection, EditorView, highlightSpecialChars, keymap } from "@codemirror/view";
+import { drawSelection, EditorView, highlightSpecialChars, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap, history } from "@codemirror/commands";
 import { commands, shortcuts, type CommandId } from "../commands/registry";
 import { isMac } from "../platform/ipc";
@@ -16,6 +16,7 @@ import { autocorrect } from "./autocorrect";
 import { syntaxCompartment, syntaxSafetyEffects } from "./syntax";
 
 export const wrapCompartment = new Compartment();
+export const fontSizeCompartment = new Compartment();
 const listEditing = keymap.of([{ key: "Enter", run: view => continueList(view, useListStyles.getState().numbered) }]);
 export const MAX_FORMATTING_LENGTH = 1_000_000;
 const boldBoundaryKeys = ["Backspace", "Delete"].map(key => ({ key, run: (view: EditorView) => {
@@ -42,7 +43,7 @@ export function createEditorState(text = "", wrap = false) {
     } }));
   });
   return EditorState.create({ doc: text, extensions: [
-    history(), drawSelection(), searchHighlights, autocorrect, syntaxCompartment.of([]), selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
+    history(), drawSelection(), lineNumbers(), fontSizeCompartment.of([]), searchHighlights, autocorrect, syntaxCompartment.of([]), selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
     tabEditing, listEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
@@ -69,6 +70,8 @@ export function createEditorState(text = "", wrap = false) {
       "&": { height: "100%", color: "var(--text)", backgroundColor: "var(--bg)", fontSize: "var(--editor-size, 14px)" },
       ".cm-content": { fontFamily: "var(--editor-font)", padding: "12px", caretColor: "var(--text)", lineHeight: "1.5" },
       ".cm-scroller": { overflow: "auto", fontFamily: "var(--editor-font)" },
+      ".cm-gutters": { backgroundColor: "var(--surface)", color: "var(--text-muted)", borderRight: "1px solid var(--border)", lineHeight: "1.5" },
+      ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px" },
       ".cm-cursor": { borderLeftWidth: "2px", borderLeftColor: "var(--text)" },
       "&.cm-focused": { outline: "none" },
       "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "var(--selection)" },

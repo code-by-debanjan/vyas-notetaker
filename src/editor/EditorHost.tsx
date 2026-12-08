@@ -2,13 +2,14 @@ import { useEffect, useRef } from "react";
 import { EditorView } from "@codemirror/view";
 import { useDocuments } from "../state/documents";
 import { useSettings } from "../state/settings";
-import { hasLongLine, wrapCompartment } from "./state";
+import { fontSizeCompartment, hasLongLine, wrapCompartment } from "./state";
 import { useSearch } from "../state/search";
 import { refreshHighlights } from "./searchHighlights";
 
 export function EditorHost() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const fontSizeEffect = (size: number) => fontSizeCompartment.reconfigure(EditorView.theme({ "&": { fontSize: `${size}px` } }));
     let activeId = useDocuments.getState().document!.id;
     const view = new EditorView({ parent: host.current!, state: useDocuments.getState().document!.state,
       dispatchTransactions(transactions, editor) {
@@ -27,6 +28,7 @@ export function EditorHost() {
       const scroll = !switched ? { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft } : document.scroll;
       activeId = document.id;
       view.setState(document.state);
+      view.dispatch({ effects: fontSizeEffect(useSettings.getState().fontSize) });
       const wrap = useSettings.getState().wordWrap && !hasLongLine(view.state.doc.toString());
       if (view.lineWrapping !== wrap) view.dispatch({ effects: wrapCompartment.reconfigure(wrap ? EditorView.lineWrapping : []) });
       view.scrollDOM.scrollTop = scroll.top;
@@ -34,9 +36,10 @@ export function EditorHost() {
       if (!switched) view.dispatch({ effects: EditorView.scrollIntoView(document.state.selection.main.head) });
     };
     const unsubscribe = useDocuments.subscribe(sync);
-    const settings = useSettings.subscribe(store => {
+    const settings = useSettings.subscribe((store, previous) => {
       sync();
       view.dispatch({ effects: wrapCompartment.reconfigure(store.wordWrap && !hasLongLine(view.state.doc.toString()) ? EditorView.lineWrapping : []) });
+      if (store.fontSize !== previous.fontSize) view.dispatch({ effects: fontSizeEffect(store.fontSize) });
     });
     const search = useSearch.subscribe((state, previous) => {
       if (state.matches !== previous.matches || state.active !== previous.active) { sync(); view.dispatch({ effects: refreshHighlights.of() }); }
