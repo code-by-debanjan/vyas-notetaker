@@ -44,12 +44,12 @@ jobs:
         run: npm run release:version -- $env:RELEASE_VERSION
       - name: Build frontend
         run: npm run build
-      - name: Test editor theme defaults and Tab editing
-        run: npm test -- tests/settings-defaults.test.ts tests/tab-editing.test.ts
+      - name: Test editor theme defaults, Tab editing and Markdown Bold
+        run: npm test -- tests/settings-defaults.test.ts tests/tab-editing.test.ts tests/bold.test.ts
       - name: Install Chromium for UI regression tests
         run: npx playwright install chromium
-      - name: Test editor theme and Tab UI
-        run: npm run test:e2e -- --grep "Editor defaults and Tab editing"
+      - name: Test editor theme, Tab and Bold UI
+        run: npm run test:e2e -- --grep "Editor defaults and Tab editing|Markdown Bold"
       - name: Test native code
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Audit dependencies

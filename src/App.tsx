@@ -12,6 +12,7 @@ import { refreshClipboard } from "./state/clipboard";
 import { TabBar } from "./workspace/tabs/TabBar";
 import { installLocalShortcuts } from "./editor/keymap";
 import { UnsavedChanges } from "./dialogs/UnsavedChanges";
+import { FormattedSaveWarning } from "./dialogs/FormattedSaveWarning";
 import { TextPrompt } from "./dialogs/TextPrompt";
 import { installSettings } from "./platform/settings";
 import { installSearch } from "./search/controller";
@@ -23,6 +24,7 @@ import { StatusBar } from "./workspace/StatusBar";
 import { useSearch } from "./state/search";
 import { useSettings } from "./state/settings";
 import { wrapCompartment } from "./editor/state";
+import { documentLanguage, formattingCompartment } from "./editor/language";
 import { EditorView } from "@codemirror/view";
 
 const CompareView = lazy(() => import("./compare/CompareView").then(module => ({ default: module.CompareView })));
@@ -44,6 +46,7 @@ export default function App() {
   const searchPanel = useSearch(state => state.panel);
   const wrap = useSettings(state => state.wordWrap);
   const wrapLimited = useDocuments(state => !!state.document && wrap && wrapCompartment.get(state.document.state) !== EditorView.lineWrapping);
+  const formattingLimited = useDocuments(state => !!state.document && formattingCompartment.get(state.document.state) !== documentLanguage);
   const comparing = useCompare(state => state.active);
   useEffect(() => {
     const settings = installSettings();
@@ -63,6 +66,7 @@ export default function App() {
     {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
     {wrapLimited && <p className="banner" role="status">Wrapping is disabled for very long lines.</p>}
+    {formattingLimited && <p className="banner" role="status">Bold editing and preview are disabled for documents with 1,000,000 or more characters or lines longer than 20,000 characters. Formatting markers remain in the text.</p>}
     {missing && <div className="banner" role="alert">File not found. It may have been moved or deleted.
       <button onClick={() => { void commands.run("file.close").catch(reportError); }}>Close tab</button>
       <button onClick={() => { void commands.run("file.locate").catch(reportError); }}>Locate...</button></div>}
@@ -70,6 +74,7 @@ export default function App() {
       <div className="empty-workspace"><button onClick={() => { void commands.run("file.new"); }}>New file</button><button onClick={() => { void commands.run("file.open").catch(reportError); }}>Open file</button></div>}
     <FileErrorDialog />
     <UnsavedChanges />
+    <FormattedSaveWarning />
     <TextPrompt />
     <Suspense fallback={null}>
       {searchPanel && <FindReplaceDialog />}

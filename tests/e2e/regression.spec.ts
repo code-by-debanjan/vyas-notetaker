@@ -33,6 +33,9 @@ class App {
     return this.page.evaluate(() => [...document.querySelectorAll(".cm-content .cm-line")].map(line => line.textContent).join("\n"));
   }
   async expectText(text: string) { await expect.poll(() => this.editorText()).toBe(text); }
+  async expectBold(text: string) {
+    await expect(this.page.locator(".cm-line span").filter({ hasText: text }).first()).toHaveCSS("font-weight", "700");
+  }
   button(label: string) { return this.page.getByRole("toolbar", { name: "Document commands" }).getByRole("button", { name: label, exact: true }); }
   async menu(id: string) { await this.page.evaluate(id => window.__FAKE__.emit("menu://command", id), id); }
   async type(text: string) {
@@ -500,6 +503,312 @@ test.describe("Format and preferences", () => {
     await app.boot();
     await app.menu("app.about");
     await expect(app.page.getByRole("dialog").filter({ hasText: "1.0.0" })).toBeVisible();
+  });
+});
+
+test.describe("Markdown Bold", () => {
+  test("Bold and all toolbar actions stay fully visible in narrow desktop windows", async ({ app }) => {
+    await app.boot();
+    for (const width of [640, 719, 720, 799, 800, 1000]) {
+      await app.page.setViewportSize({ width, height: 400 });
+      for (const button of ["New", "Open...", "Save", "Cut", "Copy", "Paste", "Undo", "Redo", "Bold", "Find..."]) {
+        await expect(app.button(button)).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await app.page.setViewportSize({ width: 640, height: 400 });
+    await app.open("C:\\notes\\narrow.md", "hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.button("Bold").click();
+    await app.expectText("hello");
+    await app.expectBold("hello");
+  });
+  test("toolbar, shortcut and menu share an undoable toggle and preserve the selected text", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\note.MD", "hello");
+    const editor = app.page.locator(".cm-content"), bold = app.button("Bold");
+    await editor.focus();
+    await app.page.keyboard.press("Control+a");
+    await expect(bold).toBeEnabled();
+    await bold.click();
+    await app.expectText("hello");
+    await app.expectBold("hello");
+    await expect(editor).toBeFocused();
+    expect(await app.page.evaluate(() => getSelection()?.toString())).toBe("hello");
+    await app.expectDirty("note.MD");
+    await bold.click();
+    await app.expectText("hello");
+    await app.expectClean("note.MD");
+    await app.page.keyboard.press("Control+b");
+    await app.expectBold("hello");
+    await app.menu("format.bold");
+    await app.expectText("hello");
+    await app.page.keyboard.press("Control+z");
+    await app.expectBold("hello");
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("hello");
+    await app.page.keyboard.press("Control+y");
+    await app.expectBold("hello");
+  });
+  test("saved Markdown keeps markers on disk but reopens as searchable bold text in both themes", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\note.markdown", "hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    await app.button("Save").click();
+    await expect.poll(() => app.disk("C:\\notes\\note.markdown")).toBe("**hello**");
+    await app.menu("file.close");
+    await app.open("C:\\notes\\note.markdown");
+    await app.expectText("hello");
+    await app.expectClean("note.markdown");
+    const strong = app.page.locator(".cm-line span").filter({ hasText: "hello" }).first();
+    for (const theme of ["light", "dark"]) {
+      await app.menu("app.preferences");
+      const dialog = app.page.getByRole("dialog", { name: "Preferences" });
+      await dialog.getByRole("radio", { name: theme === "light" ? "Light" : "Dark", exact: true }).check();
+      await dialog.getByRole("button", { name: "Close" }).click();
+      await expect(strong).toHaveCSS("font-weight", "700");
+    }
+    await app.menu("search.incremental");
+    await app.page.getByRole("textbox", { name: "Find text" }).fill("hello");
+    await expect(app.page.locator(".search-match")).toHaveCount(1);
+    await app.expectText("hello");
+  });
+  test("untitled notes display Bold without markers and a cancelled text save leaves the note intact", async ({ app }) => {
+    await app.boot();
+    await app.type("hello");
+    await app.page.keyboard.press("Control+a");
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.page.keyboard.press("Control+b");
+    await app.expectText("hello");
+    await app.expectBold("hello");
+    await app.queueDialog("C:\\notes\\cancelled.txt");
+    await app.button("Save").click();
+    const warning = app.page.getByRole("dialog", { name: "Formatting cannot be saved" });
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText("literal text");
+    await expect(warning.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+    expect(await app.calls("write_file")).toBe(0);
+    await warning.getByRole("button", { name: "Cancel", exact: true }).click();
+    await app.expectActive("Untitled-1");
+    await app.expectDirty("Untitled-1");
+    expect(await app.disk("C:\\notes\\cancelled.txt")).toBeNull();
+    await app.expectBold("hello");
+    await app.queueDialog("C:\\notes\\saved.md");
+    await app.button("Save").click();
+    await app.expectClean("saved.md");
+    expect(await app.disk("C:\\notes\\saved.md")).toBe("**hello**");
+    await expect(warning).toHaveCount(0);
+  });
+  test("existing text files support Bold and Save anyway writes literal markers only after confirmation", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\note.txt", "hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    await app.expectBold("hello");
+    await app.expectText("hello");
+    await app.button("Save").click();
+    const warning = app.page.getByRole("dialog", { name: "Formatting cannot be saved" });
+    await expect(warning).toBeVisible();
+    expect(await app.disk("C:\\notes\\note.txt")).toBe("hello");
+    await app.page.keyboard.press("Escape");
+    await expect(warning).toHaveCount(0);
+    await app.expectDirty("note.txt");
+    await app.button("Save").click();
+    await warning.getByRole("button", { name: "Save anyway", exact: true }).click();
+    await app.expectClean("note.txt");
+    expect(await app.disk("C:\\notes\\note.txt")).toBe("**hello**");
+    await app.expectText("hello");
+    await app.expectBold("hello");
+  });
+  for (const name of ["note.rtf", "extensionless"]) {
+    test(`Save As ${name} warns and retains literal markers when approved`, async ({ app }) => {
+      await app.boot();
+      await app.type("hello");
+      await app.page.keyboard.press("Control+a");
+      await app.button("Bold").click();
+      const path = `C:\\notes\\${name}`;
+      await app.queueDialog(path);
+      await app.menu("file.saveAs");
+      const warning = app.page.getByRole("dialog", { name: "Formatting cannot be saved" });
+      await expect(warning).toBeVisible();
+      expect(await app.disk(path)).toBeNull();
+      await warning.getByRole("button", { name: "Save anyway", exact: true }).click();
+      await app.expectClean(name);
+      expect(await app.disk(path)).toBe("**hello**");
+    });
+  }
+  test("Save Copy warns without rebinding the source, and unformatted text saves without a warning", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\source.md", "hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    const warning = app.page.getByRole("dialog", { name: "Formatting cannot be saved" });
+    await app.queueDialog("C:\\notes\\copy.txt");
+    await app.menu("file.saveCopy");
+    await warning.getByRole("button", { name: "Cancel", exact: true }).click();
+    expect(await app.disk("C:\\notes\\copy.txt")).toBeNull();
+    await app.queueDialog("C:\\notes\\copy.txt");
+    await app.menu("file.saveCopy");
+    await warning.getByRole("button", { name: "Save anyway", exact: true }).click();
+    await app.expectActive("source.md");
+    await app.expectDirty("source.md");
+    expect(await app.disk("C:\\notes\\source.md")).toBe("hello");
+    expect(await app.disk("C:\\notes\\copy.txt")).toBe("**hello**");
+    await app.menu("file.new");
+    await app.type("plain `**code**`");
+    await app.queueDialog("C:\\notes\\plain.txt");
+    await app.button("Save").click();
+    await app.expectClean("plain.txt");
+    await expect(warning).toHaveCount(0);
+  });
+  test("typing over bold text retains its style and selecting all can remove Bold without exposing markers", async ({ app }) => {
+    await app.boot();
+    await app.type("hello");
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    await app.page.keyboard.type("world");
+    await app.expectText("world");
+    await app.expectBold("world");
+    await app.queueDialog("C:\\notes\\typed.md");
+    await app.button("Save").click();
+    await app.expectClean("typed.md");
+    expect(await app.disk("C:\\notes\\typed.md")).toBe("**world**");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    await app.expectText("world");
+    await app.expectDirty("typed.md");
+    await app.button("Save").click();
+    await app.expectClean("typed.md");
+    expect(await app.disk("C:\\notes\\typed.md")).toBe("world");
+  });
+  test("Save All and save-on-close stop when the formatting warning is cancelled", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\first.md", "first");
+    await app.type("dirty");
+    await app.open("C:\\notes\\middle.txt", "hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.button("Bold").click();
+    await app.open("C:\\notes\\last.md", "last");
+    await app.type("dirty");
+    await app.menu("file.saveAll");
+    const warning = app.page.getByRole("dialog", { name: "Formatting cannot be saved" });
+    await warning.getByRole("button", { name: "Cancel", exact: true }).click();
+    await app.expectActive("last.md");
+    await expect(app.button("Save")).toBeEnabled();
+    expect(await app.disk("C:\\notes\\first.md")).toBe("firstdirty");
+    expect(await app.disk("C:\\notes\\middle.txt")).toBe("hello");
+    expect(await app.disk("C:\\notes\\last.md")).toBe("last");
+    await app.tab("middle.txt").click();
+    await app.menu("file.close");
+    await app.unsavedDialog.getByRole("button", { name: "Save", exact: true }).click();
+    await warning.getByRole("button", { name: "Cancel", exact: true }).click();
+    await app.expectDirty("middle.txt");
+    await app.expectActive("middle.txt");
+    await expect(app.button("Save")).toBeEnabled();
+    expect(await app.disk("C:\\notes\\middle.txt")).toBe("hello");
+  });
+  test("caret navigation skips hidden markers and boundary deletion does not leave orphan markers", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\boundaries.md", "**hello**");
+    const editor = app.page.locator(".cm-content");
+    await editor.focus();
+    await app.page.keyboard.press("Control+End");
+    await app.page.keyboard.type("!");
+    await app.expectText("hello!");
+    await app.expectBold("hello");
+    await app.button("Save").click();
+    await app.expectClean("boundaries.md");
+    expect(await app.disk("C:\\notes\\boundaries.md")).toBe("**hello**!");
+    await editor.focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("ArrowRight");
+    await app.page.keyboard.press("Backspace");
+    await app.expectText("hello!");
+    await expect(app.page.locator(".cm-line span").filter({ hasText: "hello" })).toHaveCount(0);
+    await app.button("Save").click();
+    await app.expectClean("boundaries.md");
+    expect(await app.disk("C:\\notes\\boundaries.md")).toBe("hello!");
+  });
+  test("very long lines show an explicit formatting safeguard without changing the note", async ({ app }) => {
+    await app.boot();
+    const text = "x".repeat(20_001);
+    await app.open("C:\\notes\\long.txt", text);
+    await expect(app.page.getByRole("status").filter({ hasText: "Bold editing and preview are disabled" })).toBeVisible();
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("Shift+ArrowRight");
+    await expect(app.button("Bold")).toBeDisabled();
+    await app.page.keyboard.press("Control+b");
+    await app.expectClean("long.txt");
+    expect(await app.disk("C:\\notes\\long.txt")).toBe(text);
+  });
+  test("empty, multiline and inline-code selections keep Bold disabled", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\code.md", "`hello`\nworld");
+    await expect(app.button("Bold")).toBeDisabled();
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("ArrowRight");
+    for (let i = 0; i < 5; i++) await app.page.keyboard.press("Shift+ArrowRight");
+    await expect(app.button("Bold")).toBeDisabled();
+    await app.page.keyboard.press("Control+b");
+    await app.expectText("`hello`\nworld");
+    await app.page.keyboard.press("Control+a");
+    await expect(app.button("Bold")).toBeDisabled();
+    await app.menu("format.bold");
+    await app.expectText("`hello`\nworld");
+    await app.expectClean("code.md");
+  });
+  test("Save As, rename and tab switching preserve Bold across document types", async ({ app }) => {
+    await app.boot();
+    await app.type("hello");
+    await app.page.keyboard.press("Control+a");
+    await app.queueDialog("C:\\notes\\saved.md");
+    await app.menu("file.saveAs");
+    await app.expectClean("saved.md");
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.button("Bold").click();
+    await app.expectText("hello");
+    await app.expectBold("hello");
+    await app.menu("file.new");
+    await expect(app.button("Bold")).toBeDisabled();
+    await app.tab("saved.md").click();
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.menu("file.rename");
+    const prompt = app.page.getByRole("dialog", { name: "Rename file" });
+    await prompt.getByLabel("File name").fill("saved.txt");
+    await prompt.getByRole("button", { name: "Rename", exact: true }).click();
+    await app.expectActive("saved.txt");
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.expectText("hello");
+    await app.expectBold("hello");
+    await app.queueDialog("C:\\notes\\again.MARKDOWN");
+    await app.menu("file.saveAs");
+    await app.expectClean("again.MARKDOWN");
+    await expect(app.button("Bold")).toBeEnabled();
+    await app.button("Bold").click();
+    await app.expectText("hello");
+  });
+  test("restored Markdown keeps styling, selection and Bold eligibility", async ({ app }) => {
+    await app.boot({
+      files: { "C:\\notes\\restored.md": "**hello**" },
+      workspace: { version: 1, activeId: "restored", draftCaching: true, tabs: [{
+        id: "restored", name: "restored.md", path: "C:\\notes\\restored.md", encoding: "utf-8", bom: false,
+        eol: "LF", isDirty: false, anchor: 2, head: 7, top: 0, left: 0, hasDraft: false,
+      }] },
+    });
+    await app.expectText("hello");
+    await expect(app.button("Bold")).toBeEnabled();
+    await expect(app.page.locator(".cm-line span").filter({ hasText: "hello" }).first()).toHaveCSS("font-weight", "700");
+    await app.button("Bold").click();
+    await app.expectText("hello");
   });
 });
 

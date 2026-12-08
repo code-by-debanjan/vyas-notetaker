@@ -39,6 +39,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | --- | --- |
 | **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
 | **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
+| **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
 | **Find & replace** | Search normally, with extended patterns, or with regular expressions; replace one or all matches. |
 | **Compare** | Review two snapshots side by side, highlight differences, and jump between changes. |
 | **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
@@ -213,6 +214,7 @@ Native file operations, desktop menus, and OS dialogs are not shown.*
 | Replace | `Ctrl+H` | `Cmd+Alt+F` |
 | Undo | `Ctrl+Z` | `Cmd+Z` |
 | Redo | `Ctrl+Y` | `Cmd+Shift+Z` |
+| Toggle Bold | `Ctrl+B` | `Cmd+B` |
 | New tab | `Ctrl+T` | `Cmd+T` |
 | Close document | `Ctrl+W` | `Cmd+W` |
 | Print | `Ctrl+P` | `Cmd+P` |
@@ -228,12 +230,33 @@ For temporary focus navigation, press `Escape`, then `Tab` within two seconds.
 Multi-cursor and column selections are left unchanged with an explicit notice;
 switch to a single cursor or normal selection before using Tab to edit.
 
+Bold works in unsaved notes and already-saved text files. It requires one
+nonempty, single-line selection with non-whitespace endpoints; invoking it again
+on the bold text removes the formatting. Supported `**` delimiters are hidden
+in the editor, but remain in the underlying text for saving, copying, recovery
+and searching. Other existing Markdown formatting, code, ambiguous marker
+boundaries, and multi/column selections are not rewritten.
+
+Saving as `.md` or `.markdown` preserves Markdown formatting without a warning.
+For other extensions, Save, Save As, Save Copy, Save All and save-on-close show
+**Formatting cannot be saved** before writing formatted text. **Cancel** leaves
+the file and note unchanged; **Save anyway** writes literal Markdown markers
+such as `**text**`, not rich-text formatting. Plain, unformatted text needs no
+warning. Files with 1,000,000 or more characters or a line longer than 20,000
+characters show a notice and disable Bold editing/preview to preserve large-file
+responsiveness; their text is retained.
+
+The Bold button stays visible between Redo and Find, but is disabled until the
+document and selection are eligible. Below 800 pixels, the toolbar uses icons
+without labels to keep every command visible; Bold is the **B** icon.
+
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
 
 ## Know the current limits
 
-- Vyas is a **plain-text** editor; there is no rich-text formatting.
+- Vyas stores **plain text**, with a Markdown-backed bold display; it does not
+  write rich-text formats such as RTF or DOCX.
 - Drafts are cached as **unencrypted plaintext** when caching is enabled, and
   recovery is best-effort.
 - Sessions are capped at 50 tabs. UTF-32 and additional OEM code pages are
@@ -359,7 +382,7 @@ checksums as a workflow artifact. Enter a `major.minor.patch` version without a
 publish a release.
 
 Most JavaScript tests are local and excluded from version control. The theme
-defaults and Tab-editing unit tests and the UI regression suite are tracked;
+defaults, Tab-editing and Markdown Bold unit tests and the UI regression suite are tracked;
 Windows CI runs these regression checks on a clean checkout.
 
 </details>

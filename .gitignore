@@ -8,6 +8,7 @@ playwright-report/
 /tests/*
 !/tests/tab-editing.test.ts
 !/tests/settings-defaults.test.ts
+!/tests/bold.test.ts
 !/tests/e2e/
 /tests/e2e/*
 !/tests/e2e/fake-tauri.js

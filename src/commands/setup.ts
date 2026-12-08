@@ -16,6 +16,9 @@ import { setupSearchCommands } from "./handlers/search";
 import { setupCompareCommands } from "./handlers/compare";
 import { setupSessionCommands } from "./handlers/session";
 import { setupPreferencesCommands } from "./handlers/preferences";
+import { boldTransaction } from "../editor/bold";
+import { useUI } from "../state/ui";
+import { useCompare } from "../state/compare";
 
 export function setupCommands() {
   commands.setGuard(id => !(useDocuments.getState().document?.pending && (id.startsWith("edit.") || id.startsWith("encoding.") || id.startsWith("search."))));
@@ -59,4 +62,17 @@ export function setupCommands() {
     enabled: () => !!useDocuments.getState().document && redoDepth(currentDocument().state) > 0,
   });
   commands.register("format.wordWrap", { run: () => useSettings.getState().toggleWrap() });
+  commands.register("format.bold", {
+    enabled: () => {
+      const document = useDocuments.getState().document;
+      return !!document && !document.pending && !useUI.getState().busy && !useUI.getState().restoring
+        && !useCompare.getState().active && !!boldTransaction(document.state);
+    },
+    run: () => {
+      const document = currentDocument();
+      const transaction = boldTransaction(document.state);
+      if (!transaction) throw new Error("Select plain, single-line text or the exact content of a bold span.");
+      useDocuments.getState().updateState(transaction.state, document.id);
+    },
+  });
 }

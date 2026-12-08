@@ -5,6 +5,7 @@ import { saveDocument, withFileOperation } from "./file";
 import { approveBatch } from "./close";
 import { requestText } from "../../dialogs/TextPrompt";
 import { useUI } from "../../state/ui";
+import { confirmFormattedSave } from "../../dialogs/FormattedSaveWarning";
 
 export function closeIds(kind: string) {
   const { documents, activeId } = useDocuments.getState();
@@ -20,6 +21,7 @@ export function setupExtendedFileCommands() {
     const document = currentDocument(); const path = await chooseFilePath(true, document.name);
     if (!path) return;
     if (useDocuments.getState().documents.some(item => item.path === path)) throw new Error("Choose a path not already open in a tab.");
+    if (!(await confirmFormattedSave(document.state, path))) return;
     await writeFile({ path, encoding: document.encoding, bom: document.bom, eol: document.eol, hadErrors: false }, document.state.doc.toString());
   }) });
   commands.register("file.saveAll", { enabled: () => available() && useDocuments.getState().documents.some(document => document.isDirty), run: () => withFileOperation(async () => {
