@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager};
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings { pub word_wrap: bool, pub font_size: u16, pub theme: String, pub draft_caching: bool }
 impl Default for Settings {
-    fn default() -> Self { Self { word_wrap: false, font_size: 14, theme: "system".into(), draft_caching: true } }
+    fn default() -> Self { Self { word_wrap: false, font_size: 14, theme: "light".into(), draft_caching: true } }
 }
 impl Settings {
     fn validate(&self) -> Result<(), AppError> {
@@ -50,5 +50,21 @@ mod tests {
         assert!(Settings::default().validate().is_ok());
         assert!(Settings { font_size: 999, ..Settings::default() }.validate().is_err());
         assert!(Settings { theme: "remote".into(), ..Settings::default() }.validate().is_err());
+    }
+    #[test]
+    fn missing_theme_defaults_to_light_and_explicit_choices_survive() {
+        assert_eq!(Settings::default().theme, "light");
+        let legacy: Settings = serde_json::from_str(r#"{"wordWrap":true,"fontSize":18,"draftCaching":false}"#).unwrap();
+        assert_eq!(legacy.theme, "light");
+        assert!(legacy.word_wrap);
+        assert_eq!(legacy.font_size, 18);
+        assert!(!legacy.draft_caching);
+        for theme in ["light", "dark", "system"] {
+            let settings: Settings = serde_json::from_value(serde_json::json!({ "theme": theme })).unwrap();
+            settings.validate().unwrap();
+            let restored: Settings = serde_json::from_slice(&serde_json::to_vec(&settings).unwrap()).unwrap();
+            assert_eq!(restored.theme, theme);
+        }
+        assert!(serde_json::from_str::<Settings>(r#"{"theme":null}"#).is_err());
     }
 }
