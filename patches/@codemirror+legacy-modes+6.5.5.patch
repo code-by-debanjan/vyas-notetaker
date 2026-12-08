@@ -1,0 +1,51 @@
+diff --git a/node_modules/@codemirror/legacy-modes/mode/clike.js b/node_modules/@codemirror/legacy-modes/mode/clike.js
+index 9974860..4cc8878 100644
+--- a/node_modules/@codemirror/legacy-modes/mode/clike.js
++++ b/node_modules/@codemirror/legacy-modes/mode/clike.js
+@@ -244,7 +244,7 @@ export function clike(parserConfig) {
+ 
+ function words(str) {
+   var obj = {}, words = str.split(" ");
+-  for (var i = 0; i < words.length; ++i) obj[words[i]] = true;
++  for (var i = 0; i < words.length; ++i) Object.defineProperty(obj, words[i], {value: true, enumerable: true, writable: true, configurable: true});
+   return obj;
+ }
+ function contains(words, word) {
+diff --git a/node_modules/@codemirror/legacy-modes/mode/mllike.js b/node_modules/@codemirror/legacy-modes/mode/mllike.js
+index 4257764..9469d7b 100644
+--- a/node_modules/@codemirror/legacy-modes/mode/mllike.js
++++ b/node_modules/@codemirror/legacy-modes/mode/mllike.js
+@@ -25,7 +25,7 @@ function mlLike(parserConfig) {
+   var extraWords = parserConfig.extraWords || {};
+   for (var prop in extraWords) {
+     if (extraWords.hasOwnProperty(prop)) {
+-      words[prop] = parserConfig.extraWords[prop];
++      Object.defineProperty(words, prop, {value: parserConfig.extraWords[prop], enumerable: true, writable: true, configurable: true});
+     }
+   }
+   var hintWords = [];
+diff --git a/node_modules/@codemirror/legacy-modes/mode/pascal.js b/node_modules/@codemirror/legacy-modes/mode/pascal.js
+index f33a51d..39242f8 100644
+--- a/node_modules/@codemirror/legacy-modes/mode/pascal.js
++++ b/node_modules/@codemirror/legacy-modes/mode/pascal.js
+@@ -1,6 +1,6 @@
+ function words(str) {
+   var obj = {}, words = str.split(" ");
+-  for (var i = 0; i < words.length; ++i) obj[words[i]] = true;
++  for (var i = 0; i < words.length; ++i) Object.defineProperty(obj, words[i], {value: true, enumerable: true, writable: true, configurable: true});
+   return obj;
+ }
+ var keywords = words(
+diff --git a/node_modules/@codemirror/legacy-modes/mode/sql.js b/node_modules/@codemirror/legacy-modes/mode/sql.js
+index 6ba848e..21e3000 100644
+--- a/node_modules/@codemirror/legacy-modes/mode/sql.js
++++ b/node_modules/@codemirror/legacy-modes/mode/sql.js
+@@ -273,7 +273,7 @@ var sqlKeywords = "alter and as asc between by count create delete desc distinct
+ // turn a space-separated list into an array
+ function set(str) {
+   var obj = {}, words = str.split(" ");
+-  for (var i = 0; i < words.length; ++i) obj[words[i]] = true;
++  for (var i = 0; i < words.length; ++i) Object.defineProperty(obj, words[i], {value: true, enumerable: true, writable: true, configurable: true});
+   return obj;
+ }
+ 

@@ -29,6 +29,15 @@
   --tab-shadow: 0 2px 3px rgba(17, 24, 39, .16);
   --tab-shadow-active: 0 3px 5px rgba(17, 24, 39, .24);
   --editor-font: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --syntax-keyword: #5b21b6;
+  --syntax-string: #14532d;
+  --syntax-comment: #374151;
+  --syntax-number: #78350f;
+  --syntax-type: #0c4a6e;
+  --syntax-function: #1e40af;
+  --syntax-meta: #831843;
+  --syntax-operator: #374151;
+  --syntax-variable: #0c4a6e;
   color: var(--text);
   background: var(--bg);
 }
@@ -57,6 +66,15 @@
   --tab-highlight: rgba(255, 255, 255, .12);
   --tab-shadow: 0 2px 3px rgba(0, 0, 0, .4);
   --tab-shadow-active: 0 3px 5px rgba(0, 0, 0, .6);
+  --syntax-keyword: #ddd6fe;
+  --syntax-string: #bbf7d0;
+  --syntax-comment: #d1d5db;
+  --syntax-number: #fde68a;
+  --syntax-type: #bae6fd;
+  --syntax-function: #bfdbfe;
+  --syntax-meta: #fbcfe8;
+  --syntax-operator: #e5e7eb;
+  --syntax-variable: #bae6fd;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -72,6 +90,9 @@
     --tab-highlight: rgba(255, 255, 255, .12);
     --tab-shadow: 0 2px 3px rgba(0, 0, 0, .4);
     --tab-shadow-active: 0 3px 5px rgba(0, 0, 0, .6);
+    --syntax-keyword: #ddd6fe; --syntax-string: #bbf7d0; --syntax-comment: #d1d5db; --syntax-number: #fde68a;
+    --syntax-type: #bae6fd; --syntax-function: #bfdbfe; --syntax-meta: #fbcfe8; --syntax-operator: #e5e7eb;
+    --syntax-variable: #bae6fd;
   }
 }
 * { box-sizing: border-box; letter-spacing: 0; }
@@ -117,6 +138,16 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .find-bar button:hover, .find-bar button[aria-pressed="true"] { background: var(--surface-hover); }
 .search-match { background: var(--match); }
 .search-match.current { background: var(--match-active); }
+.editor-strong { font-weight: 700; }
+.syntax-keyword { color: var(--syntax-keyword); }
+.syntax-string { color: var(--syntax-string); }
+.syntax-comment { color: var(--syntax-comment); }
+.syntax-number { color: var(--syntax-number); }
+.syntax-type { color: var(--syntax-type); }
+.syntax-function { color: var(--syntax-function); }
+.syntax-meta { color: var(--syntax-meta); }
+.syntax-operator { color: var(--syntax-operator); }
+.syntax-variable { color: var(--syntax-variable); }
 .find-replace { position: fixed; z-index: 5; width: min(540px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; padding: 12px; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-dialog); }
 .find-replace header { display: flex; justify-content: space-between; align-items: center; cursor: move; touch-action: none; margin-bottom: 12px; }
 .find-replace button { min-height: 28px; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }

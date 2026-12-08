@@ -34,7 +34,7 @@ test("a fresh profile applies Light to the frontend and native window without wr
 });
 
 test.each<Preferences["theme"]>(["light", "dark", "system"])("saved %s is preserved on load and subsequent saves", async theme => {
-  const saved: Preferences = { wordWrap: true, fontSize: 18, theme, draftCaching: false, englishAutocorrect: true };
+  const saved: Preferences = { wordWrap: true, fontSize: 18, theme, draftCaching: false, englishAutocorrect: true, syntaxHighlighting: true };
   vi.mocked(ipc.loadSettings).mockResolvedValue(saved);
   dispose = installSettings();
   await vi.advanceTimersByTimeAsync(200);
@@ -53,4 +53,15 @@ test("invalid settings keep the existing error reporting path and are not overwr
   await vi.advanceTimersByTimeAsync(200);
   expect(useUI.getState().error?.message).toBe("The preferences file is invalid.");
   expect(ipc.saveSettings).not.toHaveBeenCalled();
+});
+
+test.each([false, true])("syntax highlighting choice %s survives loading and saving", async syntaxHighlighting => {
+  const saved: Preferences = { wordWrap: false, fontSize: 14, theme: "light", draftCaching: true, englishAutocorrect: true, syntaxHighlighting };
+  vi.mocked(ipc.loadSettings).mockResolvedValue(saved);
+  dispose = installSettings();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(useSettings.getState().syntaxHighlighting).toBe(syntaxHighlighting);
+  useSettings.getState().stepFont(1);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(ipc.saveSettings).toHaveBeenLastCalledWith({ ...saved, fontSize: 16 });
 });

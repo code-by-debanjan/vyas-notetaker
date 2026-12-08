@@ -1,10 +1,10 @@
 import { isolateHistory } from "@codemirror/commands";
 import { markdownLanguage } from "@codemirror/lang-markdown";
-import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorSelection, type ChangeSpec, type EditorState, type StateCommand, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { clearSelectionAnchor } from "./beginEndSelect";
 import { columnMode } from "./columnSelect";
+import { markdownTree } from "./language";
 
 export type ListKind = "bullet" | "numbered";
 export type BulletListStyle = "dash" | "circle" | "check";
@@ -73,7 +73,7 @@ function inFencedCode(state: EditorState) {
   const prefix = state.sliceDoc(0, last.to);
   let fenced = false;
   if (/`{3}|~{3}/.test(prefix)) {
-    const tree = ensureSyntaxTree(state, last.to, 50) ?? markdownLanguage.parser.parse(prefix);
+    const tree = markdownTree(state, last.to) ?? markdownLanguage.parser.parse(prefix);
     tree.iterate({ from: Math.max(0, first.from - 1), to: Math.min(state.doc.length, last.to + 1), enter(node) {
       if (node.name === "FencedCode" && node.from <= last.to && node.to >= first.from) fenced = true;
       return !fenced;

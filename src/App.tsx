@@ -6,7 +6,7 @@ import { syncMenus } from "./state/menuSync";
 import { EditorHost } from "./editor/EditorHost";
 import { FileErrorDialog } from "./dialogs/FileError";
 import { reportError, useUI } from "./state/ui";
-import { useDocuments } from "./state/documents";
+import { refreshDocumentLanguages, useDocuments } from "./state/documents";
 import { Toolbar } from "./workspace/Toolbar";
 import { refreshClipboard } from "./state/clipboard";
 import { TabBar } from "./workspace/tabs/TabBar";
@@ -27,6 +27,7 @@ import { wrapCompartment } from "./editor/state";
 import { documentLanguage, formattingCompartment } from "./editor/language";
 import { EditorView } from "@codemirror/view";
 import { initializeAutocorrect } from "./editor/autocorrectData";
+import { loadProgrammingLanguages, programmingLanguage, syntaxConfiguration } from "./editor/syntax";
 
 const CompareView = lazy(() => import("./compare/CompareView").then(module => ({ default: module.CompareView })));
 const ComparePicker = lazy(() => import("./compare/ComparePicker").then(module => ({ default: module.ComparePicker })));
@@ -51,7 +52,22 @@ export default function App() {
   const comparing = useCompare(state => state.active);
   const englishAutocorrect = useSettings(state => state.englishAutocorrect);
   const settingsLoaded = useSettings(state => state.settingsLoaded);
+  const syntaxHighlighting = useSettings(state => state.syntaxHighlighting);
+  const needsLanguages = useDocuments(state => state.documents.some(document => !document.pending && programmingLanguage(document.path) !== null));
+  const syntax = useDocuments(state => state.document?.state.facet(syntaxConfiguration));
+  const [languageStatus, setLanguageStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [autocorrectStatus, setAutocorrectStatus] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    if (!settingsLoaded || !syntaxHighlighting || !needsLanguages) return;
+    let disposed = false;
+    setLanguageStatus("loading");
+    void loadProgrammingLanguages().then(() => {
+      if (!disposed) { refreshDocumentLanguages(); setLanguageStatus("ready"); }
+    }).catch(error => {
+      if (!disposed) { refreshDocumentLanguages(); setLanguageStatus("failed"); reportError(error); }
+    });
+    return () => { disposed = true; };
+  }, [settingsLoaded, syntaxHighlighting, needsLanguages]);
   useEffect(() => {
     if (!settingsLoaded || !englishAutocorrect) return;
     let disposed = false;
@@ -80,6 +96,9 @@ export default function App() {
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
     {englishAutocorrect && autocorrectStatus === "loading" && <p className="banner" role="status">English autocorrect is loading. Typing remains available and unchanged until it is ready.</p>}
     {englishAutocorrect && autocorrectStatus === "failed" && <p className="banner" role="alert">English autocorrect is unavailable. Typing is unchanged. Disable it in Preferences or reinstall Vyas to restore its bundled data.</p>}
+    {syntaxHighlighting && needsLanguages && languageStatus === "loading" && <p className="banner" role="status">Syntax highlighting is loading. Files remain editable.</p>}
+    {syntaxHighlighting && needsLanguages && languageStatus === "failed" && <p className="banner" role="alert">Syntax highlighting is unavailable. Files remain editable without coloring. Disable it in Preferences or reinstall Vyas to restore its bundled languages.</p>}
+    {syntax?.language && syntax.enabled && syntax.paused && <p className="banner" role="status">Syntax highlighting is paused for documents with 1,000,000 or more characters or lines longer than 20,000 characters.</p>}
     {wrapLimited && <p className="banner" role="status">Wrapping is disabled for very long lines.</p>}
     {formattingLimited && <p className="banner" role="status">Bold editing and preview are disabled for documents with 1,000,000 or more characters or lines longer than 20,000 characters. Formatting markers remain in the text.</p>}
     {missing && <div className="banner" role="alert">File not found. It may have been moved or deleted.

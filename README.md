@@ -42,6 +42,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
 | **Bulleted and numbered lists** | Use the separate Bulleted List and Numbered List buttons or Format-menu commands on the current line or selected lines. Right-click either button to choose dash/circle/check bullets or numeric/alphabetic/Roman numbering. Markers stay literal text in every file type. Enter continues an item; Enter on an empty item exits the list. |
 | **English autocorrect** | Default-on, offline correction using 1,000 bundled English typo mappings in text, Markdown and untitled notes. Disable it in Preferences at any time; Undo restores the original typed word while retaining its boundary. |
+| **File-type syntax highlighting** | Default-on, theme-aware coloring for 84 programming, scripting, web, structured-data and configuration groups in the file-dialog catalog. Includes explicit PowerShell/Bash/CMD filters, a persistent Preferences toggle, language status and large-document safeguards. |
 | **Find & replace** | Search normally, with extended patterns, or with regular expressions; replace one or all matches. |
 | **Compare** | Review two snapshots side by side, highlight differences, and jump between changes. |
 | **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
@@ -317,6 +318,66 @@ and grammar correction are not included.
 
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
+
+### File-type syntax highlighting
+
+**Syntax highlighting** is on by default and can be disabled in
+**Preferences > Theme**. It colors text without rewriting it, changing line
+endings, marking files dirty or adding undo steps. Both explicit themes and
+the System theme have contrast-tested colors, including over search and
+selection backgrounds. Bold preview and Markdown-aware list/autocorrect
+protections work independently of this switch.
+
+All 84 programming, scripting, SQL, build/installer, web, structured-data and configuration groups in
+[file-types.json](shared/file-types.json) are included. The
+[language registry](src/editor/syntax.ts) maps their extensions directly from
+that catalog, including less-common languages such as Ada, BaanC, Csound,
+ESCRIPT, Gui4Cli, Hollywood, KiXtart, MMIXAL, OScript and REBOL.
+Markdown, HTML, CSS, JSON/JSON5, XML/SVG, YAML, INI/properties/registry,
+ASN.1, cron, Spice, resource files, TeX/LaTeX, txt2tags, diff and CSV/TSV
+are also colored. Plain text, unknown types, S-Record, Intel/Tektronix HEX
+and ASCII-art formats remain uncolored.
+
+The file dialogs explicitly list **PowerShell script** (`.ps1`, `.psm1`),
+**Shell / Bash / Zsh script** (`.sh`, `.bash`, `.zsh` and startup files such
+as `.bashrc`, `.bash_profile`, `.profile` and `.zshrc`) and
+**Batch / CMD script** (`.bat`, `.cmd`).
+
+Detection uses the filename/extension, case-insensitively, never file contents.
+`.m` means **MATLAB**; `.mm` means Objective-C/Objective-C++.
+`.tsx` supports TypeScript with JSX, `.vbs` uses VBScript, and `.pyw` uses
+Python. `Makefile`, `GNUmakefile` and `CMakeLists.txt` are recognized by name;
+the latter is also excluded from English autocorrect despite its `.txt` suffix.
+Untitled and unsupported files show **Plain text** until saved with a
+recognized name. Open, Save As, rename, recovery and tab switching update
+each document independently. Status also identifies coloring-off, loading,
+unavailable and paused states rather than claiming coloring is active.
+
+CodeMirror's maintained JavaScript/TypeScript/PHP grammars and legacy language
+modes are bundled locally. MATLAB uses the MATLAB-compatible Octave mode,
+and Assembly uses the GNU assembler mode. The less-common languages without
+a bundled upstream mode have project-owned lexical coloring of common
+keywords, strings, numbers, comments and operators, not a validating grammar.
+JSON5 uses JSON-compatible lexical coloring; cron uses shell tokenization.
+
+Native prototype hardening stays enabled. `npm ci` applies the checked-in
+[legacy-mode compatibility patch](patches/@codemirror+legacy-modes+6.5.5.patch)
+to four keyword dictionaries that otherwise fail on the inherited read-only
+`constructor` property. The dependency is pinned while this patch is needed;
+dependency upgrades must regenerate/remove it and rerun the browser matrix,
+which also freezes `Object.prototype` to match Tauri.
+JSP and ASP color embedded script blocks, leaving their surrounding markup
+uncolored. Highlighting is not semantic analysis, compilation or a promise to
+recognize every dialect or language feature.
+
+Languages load locally when first needed, without blocking editing. A failed
+load shows an actionable error and leaves the file editable without coloring;
+disable the preference or reinstall to restore the bundled modules. No network
+service is used. At **1,000,000 characters or more**, or with a line longer than
+**20,000 characters**, coloring pauses with an explicit notice and resumes
+after the document shrinks below both limits. Existing long-line wrap protection
+remains in effect. Read-only comparison panes retain their existing diff-only
+presentation.
 
 ## Know the current limits
 

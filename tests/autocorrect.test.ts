@@ -65,6 +65,13 @@ test("correction is an isolated history event: Undo retains the boundary and doe
   expect(autocorrectTransaction(state, corrections)).toBeNull();
 });
 
+test("named CMake build scripts are not prose even though their extension is txt", () => {
+  for (const path of ["C:\\code\\CMakeLists.txt", "C:\\code\\CMAKELISTS.TXT"]) {
+    expect(autocorrectTransaction(typed(editor("", path), "teh "), corrections)).toBeNull();
+  }
+  expect(autocorrectTransaction(typed(editor("", "C:\\notes\\ordinary.txt"), "teh "), corrections)?.newDoc.toString()).toBe("the ");
+});
+
 test("provenance excludes existing, pasted, programmatic, composed and selected text", () => {
   for (const state of [
     insert(editor("teh"), " "),

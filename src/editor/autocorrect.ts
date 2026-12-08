@@ -7,6 +7,7 @@ import { columnMode } from "./columnSelect";
 import { englishCorrections } from "./autocorrectData";
 import { reportError } from "../state/ui";
 import { isMarkdownPath } from "./language";
+import { programmingLanguage } from "./syntax";
 
 type Configuration = { enabled: boolean; mode: "plain" | "markdown" | "off" };
 type Word = { from: number; to: number; end: number };
@@ -51,7 +52,7 @@ const typedWord = StateField.define<TypedWord>({
 });
 
 export function reconfigureAutocorrect(state: EditorState, path: string | null, enabled: boolean) {
-  const mode = isMarkdownPath(path) ? "markdown" : path === null || /\.txt$/i.test(path) ? "plain" : "off";
+  const mode = isMarkdownPath(path) ? "markdown" : programmingLanguage(path) ? "off" : path === null || /\.txt$/i.test(path) ? "plain" : "off";
   const current = state.facet(configuration);
   if (current.enabled === enabled && current.mode === mode) return state;
   return state.update({ effects: autocorrectCompartment.reconfigure(configuration.of({ enabled, mode })) }).state;

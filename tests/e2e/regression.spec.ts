@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test as base, expect, type Page } from "@playwright/test";
+import { syntaxFileTypes, syntaxSamples } from "../syntax-samples";
 
 const fakeBackend = readFileSync(fileURLToPath(new URL("./fake-tauri.js", import.meta.url)), "utf8");
 const shortcuts = JSON.parse(readFileSync(fileURLToPath(new URL("../../shared/shortcuts.json", import.meta.url)), "utf8")) as Record<string, unknown>;
+const fileTypes = JSON.parse(readFileSync(fileURLToPath(new URL("../../shared/file-types.json", import.meta.url)), "utf8")) as { name: string; extensions: string[] }[];
 
 type Seed = { files?: Record<string, string>; workspace?: unknown; drafts?: Record<string, string>; settings?: unknown; delaySettings?: boolean };
 declare global { interface Window { __FAKE__: any } }
@@ -11,6 +13,8 @@ declare global { interface Window { __FAKE__: any } }
 class App {
   constructor(readonly page: Page) {}
   async boot(seed: Seed = {}) {
+    // Match Tauri's freezePrototype setting before any application modules load.
+    await this.page.addInitScript(() => { Object.freeze(Object.prototype); });
     await this.page.addInitScript({ content: fakeBackend });
     await this.page.addInitScript(seed => {
       const fake = window.__FAKE__;
@@ -504,6 +508,265 @@ test.describe("Format and preferences", () => {
     await app.boot();
     await app.menu("app.about");
     await expect(app.page.getByRole("dialog").filter({ hasText: "1.0.0" })).toBeVisible();
+  });
+});
+
+test.describe("Programming syntax highlighting", () => {
+  test("the actual run-app.ps1, Bash startup scripts and CMD variables have visible colors", async ({ app }) => {
+    await app.boot();
+    expect(await app.page.evaluate(() => Object.isFrozen(Object.prototype))).toBe(true);
+    const text = readFileSync(new URL("../../powershell-scripts/run-app.ps1", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    await app.open("C:\\code\\run-app.ps1", text);
+    await expect(app.page.locator(".status-bar")).toContainText("PowerShell");
+    const variable = app.page.locator(".cm-content .syntax-variable").filter({ hasText: "$root" }).first();
+    await expect(variable).toBeVisible();
+    expect(await variable.evaluate(element => getComputedStyle(element).color)).not.toBe(
+      await app.page.locator(".cm-content").evaluate(element => getComputedStyle(element).color));
+    await app.expectClean("run-app.ps1");
+    for (const [file, text, label, token] of [
+      [".bashrc", 'if true; then echo "$HOME"; fi', "Shell / Bash / Zsh", "if"],
+      ["run.bash", 'if true; then echo "$HOME"; fi', "Shell / Bash / Zsh", "if"],
+      ["run.cmd", "echo %PATH%", "Batch / CMD", "%PATH%"],
+      ["run.bat", "echo !name!", "Batch / CMD", "!name!"],
+      ["module.psm1", "function Example { return 1 }", "PowerShell", "function"],
+    ]) {
+      await app.open(`C:\\code\\${file}`, text);
+      await expect(app.page.locator(".status-bar")).toContainText(label);
+      await expect(app.page.locator('.cm-content [class*="syntax-"]').filter({ hasText: token }).first()).toBeVisible();
+      await app.expectClean(file);
+    }
+  });
+  for (const theme of ["light", "dark"]) for (const fileType of fileTypes) {
+    test(`catalog color matrix: ${fileType.name} (${theme})`, async ({ app }) => {
+      await app.boot({ settings: { theme } });
+      for (const extension of fileType.extensions) {
+        const path = `C:\\code\\matrix.${extension === "*" ? "unknown" : extension.toUpperCase()}`;
+        if (!syntaxFileTypes[fileType.name]) {
+          await app.open(path, "const value = 1;");
+          await expect(app.page.locator(".status-bar")).toContainText("Plain text");
+          await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+          continue;
+        }
+        const mode = extension === "m" ? "matlab" : extension === "tsx" ? "tsx" : extension === "vbs" ? "vbscript" : syntaxFileTypes[fileType.name];
+        const [text, token] = syntaxSamples[mode];
+        await app.open(path, text);
+        await expect(app.page.getByText(/^Syntax highlighting is loading/)).toHaveCount(0);
+        await expect(app.page.locator(".status-bar")).not.toContainText(/Plain text|coloring off|loading highlighting/);
+        const colored = app.page.locator('.cm-content [class*="syntax-"]').filter({ hasText: token }).first();
+        await expect(colored, `rendered ${token} token for ${path}`).toBeVisible();
+        const colors = await colored.evaluate(element => ({
+          foreground: getComputedStyle(element).color,
+          ordinary: getComputedStyle(element.closest(".cm-content")!).color,
+        }));
+        expect(colors.foreground, `${path} must have a visible color, not only a token class`).not.toBe(colors.ordinary);
+        await app.expectClean(`matrix.${extension.toUpperCase()}`);
+        expect(await app.disk(path)).toBe(text);
+      }
+    });
+  }
+  const snippets = [
+    ["js", "JavaScript", 'const value = "hello"; // comment'],
+    ["tsx", "TypeScript (TSX)", 'const view = <Demo value="hello" />; // comment'],
+    ["py", "Python", 'def demo():\n    return "hello" # comment'],
+    ["cpp", "C++", 'const char *value = "hello"; // comment'],
+    ["php", "PHP", '<?php function demo() { return "hello"; } // comment'],
+    ["sql", "SQL", "SELECT 'hello' FROM items; -- comment"],
+    ["nim", "Nim", 'let value = "hello" # comment'],
+    ["bat", "Batch", '@echo "hello"\nrem comment'],
+  ];
+  for (const theme of ["light", "dark"]) for (const [extension, name, text] of snippets) {
+    test(`${extension} has readable token colors in the ${theme} theme without changing file bytes`, async ({ app }) => {
+      await app.boot({ settings: { theme } });
+      const path = `C:\\code\\sample.${extension}`;
+      await app.open(path, text);
+      await expect(app.page.locator(".status-bar")).toContainText(name);
+      const editor = app.page.locator(".cm-content");
+      await expect(editor.locator('[class*="syntax-"]').first()).toBeVisible();
+      await expect(editor.locator(".syntax-string").first()).toBeVisible();
+      await expect(editor.locator(".syntax-comment").first()).toBeVisible();
+      const colors = await editor.evaluate(element => ({
+        text: getComputedStyle(element).color,
+        token: getComputedStyle(element.querySelector('[class*="syntax-"]')!).color,
+      }));
+      expect(colors.token).not.toBe(colors.text);
+      await app.expectText(text);
+      await app.expectClean(`sample.${extension}`);
+      expect(await app.disk(path)).toBe(text);
+    });
+  }
+  test("plain text and dump formats remain uncolored; existing Markdown Bold still works", async ({ app }) => {
+    await app.boot();
+    for (const extension of ["txt", "log", "srec", "hex", "nfo", "tek", "unknown"]) {
+      await app.open(`C:\\notes\\plain.${extension}`, "const value = 1;");
+      await expect(app.page.locator(".status-bar")).toContainText("Plain text");
+      await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    }
+    await app.open("C:\\notes\\formatted.md", "**hello**");
+    await app.expectBold("hello");
+    await app.expectText("hello");
+  });
+  test("Save As, rename and tab switching follow file types, including MATLAB and named build files", async ({ app }) => {
+    await app.boot();
+    await app.type("return 1");
+    await expect(app.page.locator(".status-bar")).toContainText("Plain text");
+    await app.queueDialog("C:\\code\\saved.PYW");
+    await app.button("Save").click();
+    await expect(app.page.locator(".status-bar")).toContainText("Python");
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("return");
+    await app.queueDialog("C:\\notes\\saved.txt");
+    await app.menu("file.saveAs");
+    await app.expectClean("saved.txt");
+    await expect(app.page.locator(".status-bar")).toContainText("Plain text");
+    await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    await app.menu("file.rename");
+    const rename = app.page.getByRole("dialog", { name: "Rename file" });
+    await rename.getByLabel("File name").fill("saved.rs");
+    await rename.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect(app.page.locator(".status-bar")).toContainText("Rust");
+    for (const [file, name, text] of [
+      ["file.m", "MATLAB", "function y = demo(x)\ny = x;\nend"],
+      ["file.mm", "Objective-C", "@interface Demo : NSObject\n@end"],
+      ["CMakeLists.txt", "CMake", "if(TRUE)\nendif()"],
+      ["Makefile", "Makefile", "include other.mk"],
+    ]) {
+      await app.open(`C:\\code\\${file}`, text);
+      await expect(app.page.locator(".status-bar")).toContainText(name);
+      await expect(app.page.locator('.cm-content [class*="syntax-"]').first()).toBeVisible();
+      await app.expectClean(file);
+    }
+    await app.open("C:\\code\\saved.PYW");
+    await expect(app.page.locator(".status-bar")).toContainText("Python");
+    await app.expectText("return 1");
+    await app.expectClean("saved.PYW");
+    await app.tab("saved.rs").click();
+    await expect(app.page.locator(".status-bar")).toContainText("Rust");
+  });
+  test("the persistent switch updates inactive documents and does not change dirty state or Undo", async ({ app }) => {
+    await app.boot({ settings: { theme: "dark", fontSize: 18 } });
+    await app.open("C:\\code\\first.js", "const value = 1;");
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("const");
+    await app.type("\n// changed");
+    await app.open("C:\\code\\second.py", "return 1");
+    await app.menu("app.preferences");
+    const preferences = app.page.getByRole("dialog", { name: "Preferences", exact: true });
+    const checkbox = preferences.getByRole("checkbox", { name: "Syntax highlighting", exact: true });
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.syntaxHighlighting)).toBe(false);
+    await preferences.getByRole("button", { name: "Close", exact: true }).click();
+    await app.expectClean("second.py");
+    await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    await app.tab("first.js").click();
+    await app.expectDirty("first.js");
+    await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("const value = 1;");
+    const settings = await app.page.evaluate(() => window.__FAKE__.settings);
+    const page = await app.page.context().newPage();
+    const restarted = new App(page);
+    await restarted.boot({ settings });
+    await restarted.open("C:\\code\\restarted.py", "return 1");
+    await expect(page.locator(".status-bar")).toContainText("Python (coloring off)");
+    await expect(page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    await page.close();
+    await app.menu("app.preferences");
+    await checkbox.check();
+    await preferences.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("const");
+    await app.tab("second.py").click();
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("return");
+    await app.expectClean("second.py");
+  });
+  test("restored draft paths select their language without changing draft or disk text", async ({ app }) => {
+    await app.boot({
+      files: { "C:\\code\\restored.py": "original" },
+      workspace: { version: 1, activeId: "code", draftCaching: true, tabs: [{
+        id: "code", path: "C:\\code\\restored.py", name: "restored.py", encoding: "utf-8", bom: false, eol: "LF",
+        isDirty: true, hasDraft: true, anchor: 0, head: 0, top: 0, left: 0,
+      }] }, drafts: { code: "return 1" },
+    });
+    await expect(app.page.locator(".status-bar")).toContainText("Python");
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("return");
+    await app.expectText("return 1");
+    await app.expectDirty("restored.py");
+    expect(await app.disk("C:\\code\\restored.py")).toBe("original");
+  });
+  test("coloring off retains Bold preview, fenced-list protection, autocorrect exclusions and search", async ({ app }) => {
+    await app.boot({ settings: { syntaxHighlighting: false } });
+    await expect(app.page.getByText(/^English autocorrect is loading\./)).toHaveCount(0);
+    await app.open("C:\\notes\\protected.md", "**hello**\n```\n- item\n```");
+    await app.expectBold("hello");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("ArrowDown");
+    await app.page.keyboard.press("ArrowDown");
+    await app.page.keyboard.press("End");
+    await expect(app.button("Bulleted List")).toBeDisabled();
+    await app.page.keyboard.type(" teh ");
+    await app.expectText("hello\n```\n- item teh \n```");
+    await app.menu("search.incremental");
+    await app.page.getByRole("textbox", { name: "Find text", exact: true }).fill("hello");
+    await expect(app.page.locator(".search-match")).toContainText("hello");
+    await app.expectBold("hello");
+  });
+  test("Bold remains editable character by character in colored code and Markdown", async ({ app }) => {
+    await app.boot();
+    for (const extension of ["js", "md"]) {
+      await app.open(`C:\\code\\bold.${extension}`, "**hello**");
+      await app.expectBold("hello");
+      await app.page.locator(".cm-content").focus();
+      await app.page.keyboard.press("Control+Home");
+      await app.page.keyboard.press("ArrowRight");
+      await app.page.keyboard.press("ArrowRight");
+      await app.page.keyboard.type("X");
+      await app.expectText("hXello");
+      await app.expectBold("hXello");
+    }
+  });
+  test("a failed bundled language module is reported and leaves editing and the off switch available", async ({ app }) => {
+    await app.page.route("**/src/editor/programmingModes.ts*", route => route.abort());
+    await app.boot();
+    await app.open("C:\\code\\editable.py", "return 1");
+    await expect(app.errorDialog).toContainText("Syntax highlighting is unavailable");
+    await app.errorDialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(app.page.locator(".status-bar")).toContainText("Plain text (highlighting unavailable)");
+    await app.type("\n# still editable");
+    await app.expectText("return 1\n# still editable");
+    await app.menu("app.preferences");
+    await app.page.getByRole("checkbox", { name: "Syntax highlighting", exact: true }).uncheck();
+    await app.page.getByRole("dialog", { name: "Preferences", exact: true }).getByRole("button", { name: "Close", exact: true }).click();
+    await expect(app.page.getByRole("alert").filter({ hasText: "Syntax highlighting is unavailable" })).toHaveCount(0);
+  });
+  test("typing while bundled languages load is retained when coloring becomes ready", async ({ app }) => {
+    let release = () => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await app.page.route("**/src/editor/programmingModes.ts*", async route => { await gate; await route.continue(); });
+    try {
+      await app.boot();
+      await app.open("C:\\code\\loading.py", "return 1");
+      await expect(app.page.getByText(/^Syntax highlighting is loading/)).toBeVisible();
+      await app.type("\n# during loading");
+      await app.expectText("return 1\n# during loading");
+      release();
+      await expect(app.page.getByText(/^Syntax highlighting is loading/)).toHaveCount(0);
+      await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("return");
+      await app.expectText("return 1\n# during loading");
+      await app.expectDirty("loading.py");
+      expect(await app.disk("C:\\code\\loading.py")).toBe("return 1");
+    } finally { release(); }
+  });
+  test("large code files pause coloring with an explicit notice and resume after shrinking", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\code\\long.py", "#".repeat(20_001));
+    await expect(app.page.locator(".status-bar")).toContainText("Python (highlighting paused)");
+    await expect(app.page.getByText(/^Syntax highlighting is paused/)).toBeVisible();
+    await expect(app.page.locator('.cm-content [class*="syntax-"]')).toHaveCount(0);
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+a");
+    await app.page.keyboard.type("return 1");
+    await expect(app.page.locator(".cm-content .syntax-keyword")).toHaveText("return");
+    await expect(app.page.getByText(/^Syntax highlighting is paused/)).toHaveCount(0);
   });
 });
 

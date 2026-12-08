@@ -27,6 +27,9 @@ export function PreferencesDialog() {
         {theme === "system" ? "System" : theme === "light" ? "Light" : "Dark"}
       </label>)}
     </fieldset>
+    <label className="option-row"><input type="checkbox" checked={settings.syntaxHighlighting} disabled={busy} aria-describedby="syntax-highlighting-help"
+      onChange={event => { void commands.run("preferences.syntaxHighlighting", event.target.checked).catch(reportError); }} />Syntax highlighting</label>
+    <p id="syntax-highlighting-help">Color programming and script files (including PowerShell, Bash and CMD), web files, Markdown and structured data/configuration formats by their names or extensions. This never changes the text; Bold and Markdown-aware editing remain available when coloring is off.</p>
     <label className="option-row"><input type="checkbox" checked={settings.draftCaching} disabled={busy} onChange={event => { void commands.run("preferences.drafts", event.target.checked).catch(reportError); }} />Cache unsaved drafts (plaintext)</label>
     <label className="option-row"><input type="checkbox" checked={settings.englishAutocorrect} disabled={busy} aria-describedby="english-autocorrect-help"
       onChange={event => { void commands.run("preferences.englishAutocorrect", event.target.checked).catch(reportError); }} />English autocorrect</label>

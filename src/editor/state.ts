@@ -13,6 +13,7 @@ import { boldBoundaryTransaction } from "./bold";
 import { continueList } from "./lists";
 import { useListStyles } from "../state/listStyles";
 import { autocorrect } from "./autocorrect";
+import { syntaxCompartment, syntaxSafetyEffects } from "./syntax";
 
 export const wrapCompartment = new Compartment();
 const listEditing = keymap.of([{ key: "Enter", run: view => continueList(view, useListStyles.getState().numbered) }]);
@@ -41,7 +42,7 @@ export function createEditorState(text = "", wrap = false) {
     } }));
   });
   return EditorState.create({ doc: text, extensions: [
-    history(), drawSelection(), searchHighlights, autocorrect, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
+    history(), drawSelection(), searchHighlights, autocorrect, syntaxCompartment.of([]), selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
     tabEditing, listEditing, keymap.of([...boldBoundaryKeys, ...bindings, ...defaultKeymap]), formattingCompartment.of(text.length >= MAX_FORMATTING_LENGTH || hasLongLine(text) ? [] : documentLanguage),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
@@ -58,8 +59,10 @@ export function createEditorState(text = "", wrap = false) {
       const effects: StateEffect<unknown>[] = [];
       if (limited && wrapCompartment.get(transaction.startState) === EditorView.lineWrapping) effects.push(wrapCompartment.reconfigure([]));
       const formatting = formattingCompartment.get(transaction.startState) === documentLanguage;
-      if ((limited || transaction.newDoc.length >= MAX_FORMATTING_LENGTH) && formatting) effects.push(formattingCompartment.reconfigure([]));
-      else if (!formatting && transaction.newDoc.length < MAX_FORMATTING_LENGTH && !hasLongLine(transaction.newDoc.toString())) effects.push(formattingCompartment.reconfigure(documentLanguage));
+      const paused = limited || transaction.newDoc.length >= MAX_FORMATTING_LENGTH || !formatting && hasLongLine(transaction.newDoc.toString());
+      if (paused && formatting) effects.push(formattingCompartment.reconfigure([]));
+      else if (!paused && !formatting) effects.push(formattingCompartment.reconfigure(documentLanguage));
+      effects.push(...syntaxSafetyEffects(transaction.startState, paused));
       return effects.length ? { effects } : null;
     }),
     EditorView.theme({
