@@ -19,7 +19,7 @@ A local, offline plain-text editor for notes, checklists, drafts, and everyday t
 
 </div>
 
-![Vyas Notetaker in Light mode with line numbers, Markdown bold preview, bulleted and numbered lists, three document tabs and the formatting toolbar](docs/screenshots/editor-light.png)
+![Vyas Notetaker in Light mode with line numbers, Markdown bold preview, lists, three tabs, empty tab-bar space and a right-aligned absolute file path](docs/screenshots/editor-light.png)
 
 *Browser-preview screenshot with sample text. Native menus and OS dialogs are not shown.*
 
@@ -27,17 +27,20 @@ A local, offline plain-text editor for notes, checklists, drafts, and everyday t
 
 ## Meet Vyas
 
-Vyas Notetaker is a desktop **plain-text editor** (initially developed to work as a free alternative to Notepad and Notepad++ for Mac) built on Tauri Rust for capturing ideas, editing
-local text files, keeping several documents open in tabs, and comparing two
-versions of a draft.
+Vyas Notetaker is a desktop **plain-text editor**, initially developed as a free
+alternative to Notepad and Notepad++ for Mac. Built with Tauri and Rust, it helps
+you capture ideas, edit local text files, keep several documents open in tabs,
+and compare two versions of a draft.
 
 It is a **desktop application**, not a hosted website. Your files and settings
 stay on your device, and everyday use needs no account or backend server.
 It is not a rich-text word processor: headings and checkboxes in the screenshots
 are ordinary text, not rendered formatting or interactive task widgets.
+
 | Explore | What you can do |
 | --- | --- |
-| **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
+| **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. Double-click empty space in the tab bar to open a new blank tab. |
+| **File paths** | See the selected file's right-aligned absolute path in the status bar. Long paths end in an ellipsis; double-click to view and copy the full path. Unsaved notes show **Not saved yet**. |
 | **Everyday editing** | Cut, copy, paste, undo, redo, select text, use column selection, and insert the date and time. |
 | **Line numbers** | A theme-aware gutter on the left numbers every document line, including blank lines. Numbers update as you edit and stay visible while scrolling horizontally; wrapped continuations share their original line number. Numbers are not part of the text or saved files. |
 | **Bold** | Select plain, single-line text in any editable note, including an unsaved note, and use Bold in the toolbar or Format menu, or Ctrl+B / Cmd+B. Text appears bold without visible `**` markers. Markdown saves preserve the formatting; other formats require confirmation before saving literal markers. |
@@ -126,16 +129,16 @@ sha256sum downloaded-file.AppImage
    other plain text.
 3. **Save your work.** Choose **Save**, pick a location, and name the file, for
    example `Meeting notes.txt`.
-4. **Keep another note nearby.** Choose **New Tab**, or open another file, and
-   click a tab to switch documents.
+4. **Keep another note nearby.** Choose **New Tab**, double-click empty space
+   in the tab bar, or open another file. Click a tab to switch documents.
 5. **Find something quickly.** Open **Find**, type a phrase, and move through
    the matches.
 6. **Make it comfortable.** Choose a theme in **Preferences**, adjust the font
    size, or enable **Word Wrap** from the Format menu.
 
 The status bar shows your cursor's line and column, text encoding, line-ending
-style, language, zoom level and the selected file's absolute path. Long paths
-end in an ellipsis. Double-click the path to view it in full and use **Copy path**
+style, language, zoom level and the selected file's right-aligned absolute path.
+Long paths end in an ellipsis. Double-click the path to view it in full and use **Copy path**
 to copy it to the clipboard; keyboard users can focus the path and press Enter
 or Space. Untitled notes show **Not saved yet** until saved.
 
@@ -149,6 +152,25 @@ or Space. Untitled notes show **Not saved yet** until saved.
 
 Native menus follow the operating system: Windows uses native title/menu bars,
 and macOS uses the native title bar and global menu.
+
+### Tabs and full file paths
+
+Double-click the empty area beside your tabs to open and select a new blank
+note. The **+** button and **Ctrl+T** / **Cmd+T** remain available. Existing
+tabs keep their text and undo history when you switch.
+
+The right side of the status bar identifies the selected file:
+
+- Saved files show their **absolute path**, aligned to the right.
+- Long paths are shortened visually with a trailing ellipsis, not changed.
+- Double-click the path to open **Full file path**, then choose **Copy path**
+  to copy the complete path, including any text hidden by the ellipsis.
+- For keyboard access, focus the path and press **Enter** or **Space**.
+  **Escape** or **Close** dismisses the dialog.
+- Untitled notes show **Not saved yet** until saved. The displayed path follows
+  tab switches, renames and **Save As**.
+
+![Full file path dialog in Dark mode showing an untruncated sample path, Copy path and Close buttons, and successful clipboard-copy feedback](docs/screenshots/file-path-dark.png)
 
 ### Find and replace without losing your place
 
@@ -205,8 +227,10 @@ do not want that caching. Explicit saves and separate backups remain important.
 
 ![Preferences dialog showing System, Light and Dark themes, syntax highlighting, plaintext draft caching and English autocorrect](docs/screenshots/preferences.png)
 
-*Screenshots are captured from the actual browser preview with sample text.
-Native file operations, desktop menus, and OS dialogs are not shown.*
+*Screenshots are captured from the actual browser preview with sample documents
+and an in-memory native-backend stand-in. Sample paths and clipboard responses
+are simulated; real file and clipboard operations require the desktop app.
+Native desktop menus and OS dialogs are not shown.*
 
 ## Keyboard essentials
 

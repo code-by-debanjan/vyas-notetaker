@@ -219,6 +219,38 @@ test.describe("Issue 2: saving files", () => {
 });
 
 test.describe("Issue 3: every tab keeps its own text", () => {
+  test("double-clicking empty tab-bar space opens one blank tab and preserves the original", async ({ app }) => {
+    await app.boot();
+    await app.type("keep this draft");
+    const emptySpace = app.tablist.locator(".tab-drop-end");
+    await emptySpace.click();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(1);
+    await emptySpace.dblclick();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(2);
+    await app.expectActive("Untitled-2");
+    await app.expectClean("Untitled-2");
+    await app.expectText("");
+    await app.type("new draft");
+    await app.tab("Untitled-1").click();
+    await app.expectText("keep this draft");
+    await app.expectDirty("Untitled-1");
+    await app.tab("Untitled-2").click();
+    await app.expectText("new draft");
+  });
+  test("tab controls keep their double-click behavior and empty space works with no tabs", async ({ app }) => {
+    await app.boot();
+    await app.tab("Untitled-1").locator(".tab-name").dblclick();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(1);
+    await app.page.getByRole("button", { name: "New Tab", exact: true }).dblclick();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(3);
+    await app.tab("Untitled-3").getByRole("button").dblclick();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(2);
+    for (const name of await app.tabNames()) await app.tab(name).getByRole("button").click();
+    await expect(app.tablist.getByRole("tab")).toHaveCount(0);
+    await app.page.locator(".tab-bar").dblclick({ position: { x: 50, y: 5 } });
+    await expect(app.tablist.getByRole("tab")).toHaveCount(1);
+    await app.expectText("");
+  });
   test("typing in several tabs never leaks into other tabs", async ({ app }) => {
     await app.boot();
     await app.type("one");
@@ -485,6 +517,7 @@ test.describe("Active file path", () => {
       await app.open(path, "echo ready");
       const display = app.page.locator(".status-file-path");
       await expect(display).toHaveText(path);
+      await expect(display).toHaveCSS("text-align", "right");
       await expect(display).toHaveCSS("text-overflow", "ellipsis");
       await expect(display).toHaveCSS("white-space", "nowrap");
       await expect.poll(() => display.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
@@ -546,6 +579,12 @@ test.describe("Active file path", () => {
     const path = "C:\\notes\\R\u00e9sum\u00e9 & drafts.txt";
     await app.open(path, "unchanged");
     const display = app.page.locator(".status-file-path");
+    const rightGap = await display.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return element.getBoundingClientRect().right - range.getBoundingClientRect().right;
+    });
+    expect(Math.abs(rightGap)).toBeLessThanOrEqual(1);
     for (const key of ["Enter", "Space"]) {
       await display.focus();
       await display.press(key);

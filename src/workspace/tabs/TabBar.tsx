@@ -22,11 +22,20 @@ export function TabBar() {
   const activeId = useDocuments(state => state.activeId);
   useUI(state => state.busy);
   const strip = useRef<HTMLDivElement>(null);
+  const startedOnEmptySpace = useRef(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropBefore, setDropBefore] = useState<string | null>(null);
   useEffect(() => { strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [activeId]);
   const activate = (id: string) => { void commands.run("tab.activate", id).catch(reportError); };
-  return <div className={`tab-bar ${isMac ? "mac" : "windows"}`}>
+  const isEmptySpace = (target: EventTarget) => target instanceof Element && !target.closest('[role="tab"], button');
+  return <div className={`tab-bar ${isMac ? "mac" : "windows"}`}
+    onClickCapture={event => {
+      // Closing a tab can retarget the second click to the empty strip.
+      if (event.detail === 1) startedOnEmptySpace.current = isEmptySpace(event.target);
+    }}
+    onDoubleClick={event => {
+      if (startedOnEmptySpace.current && isEmptySpace(event.target)) void commands.run("tab.new").catch(reportError);
+    }}>
     <div ref={strip} className="tab-strip" role="tablist" aria-label="Open documents"
       onWheel={event => { if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && strip.current) strip.current.scrollLeft += event.deltaY; }}>
       {documents.map((document, index) => <div key={document.id} role="tab" aria-selected={document.id === activeId}
