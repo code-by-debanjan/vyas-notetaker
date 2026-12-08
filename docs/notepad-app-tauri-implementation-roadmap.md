@@ -51,11 +51,11 @@ Convention used throughout: every user action is a **command id** in the fronten
 - `create-tauri-app` (React + TypeScript + Vite); set app identifier, name "Vyas Notetaker", icons.
 - Window config: size, min-size, **native title bar** on both OSes.
 - Add plugins: dialog, opener, clipboard-manager, window-state, single-instance, os. Minimal `capabilities/default.json`; strict CSP; **no `fs` permissions**.
-- CSS design tokens from the mockups; `data-theme` + `prefers-color-scheme` support.
+- CSS design tokens from the mockups; Light default, `data-theme` + `prefers-color-scheme` support for explicit System mode.
 - Record baselines: installer size, idle memory, cold start to first paint.
 
 **Depends on:** Scenario 0 (for any config changes it dictates).
-**Done when:** `npm run tauri dev` launches a blank themed window on both OSes; window size/position is remembered across launches; light/dark follows the OS.
+**Done when:** `npm run tauri dev` launches a blank themed window on both OSes; window size/position is remembered across launches; Light is the default and explicit System mode follows the OS.
 
 ---
 
@@ -83,6 +83,7 @@ Convention used throughout: every user action is a **command id** in the fronten
 - `EditorHost` with CodeMirror 6, monospace font, theme tokens, accent selection color.
 - `Document` model in the store: `{ id, path, text snapshot handle, isDirty, encoding, eol, cursor, scroll }`; one `EditorState` per document (with `history()`).
 - Commands `edit.undo` / `edit.redo`; Edit menu items enabled from `undoDepth` / `redoDepth`.
+- Editor-scoped Tab inserts literal tabs or indents normal selections; Shift+Tab removes one tab or up to four spaces. Each is one undo step. Multi-cursor/column selections remain unchanged with a notice; Escape then Tab enables temporary focus navigation, with persistent Tab-focus mode documented in Preferences.
 
 **Depends on:** Scenario 1, 2.
 **Done when:** User can type, undo, and redo in an untitled document via menu and shortcut; menu enabled-states track the history stacks.
@@ -306,6 +307,7 @@ Convention used throughout: every user action is a **command id** in the fronten
 ### Scenario 19 — Preferences: Theme
 
 - Theme radio view (System / Light / Dark); persisted in `settings.json`; applies `data-theme` and the window `setTheme` call; live OS follow in System mode.
+- New and legacy settings without a theme default to Light; explicit saved Light, Dark and System choices are preserved.
 - Apply S3 outcome for the Windows menu bar.
 
 **Depends on:** Scenario 1.
@@ -431,6 +433,8 @@ testable acceptance gate. **Feature done when:** that item's own authorized work
 ships and passes its gates. Backlog tracking is not a claim that v2 has shipped.
 
 ## Verification Status
+
+- Theme-default migration and scoped Tab editing have tracked frontend/UI regressions and Rust settings tests. Native Windows/macOS/Linux WebView, IME, and theme/chrome acceptance still require desktop verification; browser tests are not native certification.
 
 - Local implementation/test milestones exist for Scenarios 0-26 and packaging preparation.
 - Native macOS, physical printing/clipboard/Alt-drag, screen readers, DPI/Snap and crash/relaunch QA remain open in [platform-qa.md](platform-qa.md).

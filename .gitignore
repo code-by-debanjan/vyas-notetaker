@@ -5,7 +5,13 @@ artifacts/
 dist/
 test-results/
 playwright-report/
-/tests/
+/tests/*
+!/tests/tab-editing.test.ts
+!/tests/settings-defaults.test.ts
+!/tests/e2e/
+/tests/e2e/*
+!/tests/e2e/fake-tauri.js
+!/tests/e2e/regression.spec.ts
 *.local
 # will have compiled files and executables
 debug

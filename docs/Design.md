@@ -112,7 +112,7 @@ tints in both explicit themes. Screen-reader and native DPI reviews remain manua
 | Editor                      | `"Cascadia Mono", "SF Mono", Menlo, Consolas, monospace`                | **14px default** | 400               |
 
 - Editor font steps (Format → Increase/Decrease): 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72. Reset returns to 14. **Status-bar zoom % = size ÷ 14**, from the same stored value.
-- Editor line height 1.5; tab width 4 spaces.
+- Editor line height 1.5; literal tabs advance to four-column tab stops.
 - Bundling a monospace font is optional; if bundled, check its license and add it under `assets/fonts` — otherwise rely on the system stack.
 - Respect OS text scaling where the webview exposes it; layout must survive 125–150% scaling without clipping.
 
@@ -232,6 +232,7 @@ Centered app icon (64px), "Vyas Notetaker" (15px/600), version (muted), copyrigh
 ## 8. Theming implementation
 
 1. `tokens.css` defines the light set on `:root`; `[data-theme="dark"]` overrides; a `prefers-color-scheme` block applies dark only when `data-theme` is absent (System).
+   New profiles and settings without a theme use Light, including the initial HTML. Explicit Light, Dark and System choices remain unchanged.
 2. On theme change, set `data-theme` **and** call the window `setTheme()` so the title bar and macOS menu match; set `color-scheme` so scrollbars and form controls follow.
 3. CodeMirror gets its theme from the same tokens (no separate palette).
 4. Print uses `print.css`: white background, black text, monospace, no chrome, honors word wrap.
@@ -242,6 +243,7 @@ Centered app icon (64px), "Vyas Notetaker" (15px/600), version (muted), copyrigh
 ## 9. Accessibility
 
 - **Keyboard:** every command reachable without a mouse; logical Tab order: toolbar → tab bar (arrow keys within) → editor → status bar; `F6` optionally cycles regions.
+- **Editor Tab:** a single cursor inserts a literal tab; normal selections indent by one tab per affected line. Shift+Tab removes one leading tab or up to four spaces. A selection ending at the next line start excludes it. Multi-cursor/column selections remain unchanged with a notice, including virtual columns. IME composition is not intercepted. Escape then Tab within two seconds temporarily enables focus navigation; Ctrl+M (Alt+Shift+M on macOS) toggles Tab-focus mode. Other controls and comparison views retain normal Tab navigation.
 - **Focus:** always visible (2px accent ring); never removed for mouse users in a way that breaks keyboard users (`:focus-visible`).
 - **Screen readers:** `aria-label` on all icon-only buttons; live region (`aria-live="polite"`) announces "Saved", "3 of 12 matches", compare "Change 2 of 19"; tabs expose dirty state in their name.
 - **Contrast:** targets in §4.1; test both themes.

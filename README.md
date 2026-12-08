@@ -44,7 +44,7 @@ are ordinary text, not rendered formatting or interactive task widgets.
 | **Encoding-aware files** | Work with UTF-8, UTF-16 BOM variants, Windows code pages, and other supported encodings. |
 | **File tools** | Save a copy, save all documents, reload from disk, rename, reveal the containing folder, or print. |
 | **Sessions & drafts** | Save and load sessions, and optionally cache unsaved text for recovery. |
-| **Comfort** | System, Light, and Dark themes; font-size controls; word wrap; searchable keyboard shortcuts. |
+| **Comfort** | Light by default, with saved Light, Dark and System choices preserved; font-size controls; word wrap; searchable keyboard shortcuts. |
 
 > **Development status:** the v1 roadmap is implemented through packaging, but
 > signing and clean-machine/platform acceptance remain incomplete. Builds are
@@ -217,6 +217,16 @@ Native file operations, desktop menus, and OS dialogs are not shown.*
 | Close document | `Ctrl+W` | `Cmd+W` |
 | Print | `Ctrl+P` | `Cmd+P` |
 | Reset font size | `Ctrl+0` | `Cmd+0` |
+| Insert tab / indent selected lines | `Tab` | `Tab` |
+| Outdent current / selected lines | `Shift+Tab` | `Shift+Tab` |
+| Toggle editor Tab-focus navigation | `Ctrl+M` | `Alt+Shift+M` |
+
+Tabs are literal characters displayed at four-column stops. A selection ending
+at the next line's start excludes that line; Shift+Tab removes one leading tab
+or up to four leading spaces. Each operation is one undo step.
+For temporary focus navigation, press `Escape`, then `Tab` within two seconds.
+Multi-cursor and column selections are left unchanged with an explicit notice;
+switch to a single cursor or normal selection before using Tab to edit.
 
 See **Preferences > Keyboard Shortcuts** for the full list and platform-specific
 details. Shortcuts can behave differently when a dialog or text field has focus.
@@ -348,8 +358,9 @@ checksums as a workflow artifact. Enter a `major.minor.patch` version without a
 `v` prefix. Version changes are confined to the workflow checkout; CI does not
 publish a release.
 
-The JavaScript tests under `tests/` are local and excluded from version control,
-so neither CI nor the release workflow runs them on a clean checkout.
+Most JavaScript tests are local and excluded from version control. The theme
+defaults and Tab-editing unit tests and the UI regression suite are tracked;
+Windows CI runs these regression checks on a clean checkout.
 
 </details>
 

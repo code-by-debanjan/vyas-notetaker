@@ -503,6 +503,113 @@ test.describe("Format and preferences", () => {
   });
 });
 
+test.describe("Editor defaults and Tab editing", () => {
+  for (const legacy of [false, true]) {
+    test(`${legacy ? "legacy" : "fresh"} settings use Light even on a dark OS`, async ({ app }) => {
+      await app.page.emulateMedia({ colorScheme: "dark" });
+      await app.boot(legacy ? { settings: { wordWrap: true, fontSize: 18, draftCaching: false } } : {});
+      await expect(app.page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect(app.page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      if (legacy) await expect(app.page.locator("html")).toHaveCSS("--editor-size", "18px");
+      expect(await app.calls("save_settings")).toBe(0);
+    });
+  }
+  for (const theme of ["light", "dark", "system"] as const) {
+    test(`saved ${theme} survives restart and System still follows the OS`, async ({ app }) => {
+      await app.page.emulateMedia({ colorScheme: "dark" });
+      await app.boot({ settings: { wordWrap: false, fontSize: 14, theme, draftCaching: true } });
+      const expected = theme === "light" ? "rgb(255, 255, 255)" : "rgb(30, 30, 30)";
+      await expect(app.page.locator("html")).toHaveCSS("background-color", expected);
+      expect(await app.calls("save_settings")).toBe(0);
+      await app.page.reload();
+      await expect(app.page.locator("html")).toHaveCSS("background-color", expected);
+      if (theme === "system") {
+        await app.page.emulateMedia({ colorScheme: "light" });
+        await expect(app.page.locator("html")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      }
+    });
+  }
+  test("Tab inserts literal tabs with and without wrap, saves and reopens them", async ({ app }) => {
+    await app.boot();
+    await app.type(" a");
+    await app.page.keyboard.press("Tab");
+    await app.type("b");
+    await app.expectText(" a\tb");
+    await app.menu("format.wordWrap");
+    await app.page.keyboard.press("Tab");
+    await app.expectText(" a\tb\t");
+    await app.page.keyboard.press("Control+z");
+    await app.expectText(" a\tb");
+    await app.page.keyboard.press("Control+y");
+    await app.expectText(" a\tb\t");
+    await app.queueDialog("C:\\notes\\tabs.txt");
+    await app.button("Save").click();
+    await expect.poll(() => app.disk("C:\\notes\\tabs.txt")).toBe(" a\tb\t");
+    await app.menu("file.close");
+    await app.open("C:\\notes\\tabs.txt");
+    await app.expectText(" a\tb\t");
+  });
+  test("Tab and Shift+Tab transform selected lines as single undo steps", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\selection.txt", "one\n  two\nlast");
+    await app.page.locator(".cm-content").focus();
+    await app.page.keyboard.press("Control+Home");
+    await app.page.keyboard.press("Shift+ArrowDown");
+    await app.page.keyboard.press("Shift+ArrowDown");
+    await app.page.keyboard.press("Tab");
+    await app.expectText("\tone\n\t  two\nlast");
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("one\n  two\nlast");
+    await app.page.keyboard.press("Control+y");
+    await app.expectText("\tone\n\t  two\nlast");
+    await app.page.keyboard.press("Shift+Tab");
+    await app.expectText("one\n  two\nlast");
+    await app.page.keyboard.press("Control+z");
+    await app.expectText("\tone\n\t  two\nlast");
+  });
+  test("Escape then Tab and Tab-focus mode let keyboard users leave and return", async ({ app }) => {
+    await app.boot();
+    const editor = app.page.locator(".cm-content");
+    await editor.focus();
+    await app.page.keyboard.press("Escape");
+    await app.page.keyboard.press("Tab");
+    await expect(editor).not.toBeFocused();
+    await app.page.keyboard.press("Shift+Tab");
+    await expect(editor).toBeFocused();
+    await app.page.keyboard.press("Control+m");
+    await app.page.keyboard.press("Tab");
+    await expect(editor).not.toBeFocused();
+    await app.page.keyboard.press("Shift+Tab");
+    await expect(editor).toBeFocused();
+    await app.page.keyboard.press("Control+m");
+    await app.page.keyboard.press("Tab");
+    await app.expectText("\t");
+    await app.menu("preferences.shortcuts");
+    const dialog = app.page.getByRole("dialog", { name: "Preferences" });
+    await expect(dialog).toContainText("Escape then Tab");
+    const filter = dialog.getByRole("textbox", { name: "Filter keyboard shortcuts" });
+    await filter.focus();
+    await app.page.keyboard.press("Tab");
+    await expect(filter).not.toBeFocused();
+    await app.expectText("\t");
+  });
+  test("column selection including virtual columns stays unchanged with an explicit notice", async ({ app }) => {
+    await app.boot();
+    await app.type("abcd\nx");
+    await app.page.keyboard.press("Control+Home");
+    for (let i = 0; i < 3; i++) await app.page.keyboard.press("ArrowRight");
+    await app.page.keyboard.press("Alt+Shift+b");
+    await app.page.keyboard.press("ArrowDown");
+    await app.page.keyboard.press("ArrowRight");
+    await app.page.keyboard.press("Tab");
+    await expect(app.page.locator(".save-notice")).toContainText("multiple cursors or column selection");
+    await app.expectText("abcd\nx");
+    await expect(app.page.locator(".cm-content")).toBeFocused();
+    await app.page.keyboard.type("Z");
+    await app.expectText("abcZ\nx  Z");
+  });
+});
+
 // Real keystrokes, not menu events: on Windows WebView2 never forwards keys to native menu accelerators.
 test.describe("Keyboard shortcuts from the editor", () => {
   test("Ctrl+N and Ctrl+T add exactly one tab each, Ctrl+W closes", async ({ app }) => {

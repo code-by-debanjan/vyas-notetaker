@@ -7,6 +7,7 @@ import { reportError } from "../state/ui";
 import { extendFromAnchor, selectionAnchor } from "./beginEndSelect";
 import { searchHighlights } from "./searchHighlights";
 import { columnExtensions } from "./columnSelect";
+import { tabEditing } from "./tabEditing";
 
 export const wrapCompartment = new Compartment();
 export function editorKey(shortcut: string) {
@@ -28,7 +29,7 @@ export function createEditorState(text = "", wrap = false) {
   return EditorState.create({ doc: text, extensions: [
     history(), drawSelection(), searchHighlights, selectionAnchor, extendFromAnchor, columnExtensions, EditorState.tabSize.of(4), EditorState.allowMultipleSelections.of(true),
     highlightSpecialChars({ specialChars: /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g }),
-    keymap.of([...bindings, ...defaultKeymap]),
+    tabEditing, keymap.of([...bindings, ...defaultKeymap]),
     wrapCompartment.of(wrap && !hasLongLine(text) ? EditorView.lineWrapping : []),
     EditorState.transactionExtender.of(transaction => {
       if (!transaction.docChanged || wrapCompartment.get(transaction.startState) !== EditorView.lineWrapping) return null;
