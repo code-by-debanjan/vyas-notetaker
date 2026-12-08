@@ -1471,6 +1471,59 @@ test.describe("Markdown Bold", () => {
 });
 
 test.describe("Editor defaults and Tab editing", () => {
+  for (const theme of ["light", "dark"] as const) {
+    test(`line numbers follow edits and tabs without changing file contents in ${theme}`, async ({ app }) => {
+      await app.boot({ settings: { theme, fontSize: 14, wordWrap: false, draftCaching: true } });
+      const numbers = app.page.locator(".cm-lineNumbers .cm-gutterElement:visible");
+      await expect(numbers).toHaveText(["1"]);
+      const text = "first\n\nthird\n";
+      await app.open("C:\\notes\\numbered.txt", text);
+      await expect(numbers).toHaveText(["1", "2", "3", "4"]);
+      await app.expectClean("numbered.txt");
+      await app.expectText(text);
+      expect(await app.disk("C:\\notes\\numbered.txt")).toBe(text);
+      await expect(app.page.locator(".cm-gutters")).toHaveCSS("background-color", theme === "light" ? "rgb(243, 244, 246)" : "rgb(37, 37, 38)");
+      await app.page.locator(".cm-content").click();
+      await app.page.keyboard.press("Control+End");
+      await app.page.keyboard.press("Enter");
+      await expect(numbers).toHaveText(["1", "2", "3", "4", "5"]);
+      await app.button("Undo").click();
+      await expect(numbers).toHaveText(["1", "2", "3", "4"]);
+      await app.expectClean("numbered.txt");
+      await app.tab("Untitled-1").click();
+      await expect(numbers).toHaveText(["1"]);
+      await app.tab("numbered.txt").click();
+      await expect(numbers).toHaveText(["1", "2", "3", "4"]);
+      await app.type("fourth");
+      await app.page.keyboard.press("Enter");
+      await expect(numbers).toHaveText(["1", "2", "3", "4", "5"]);
+      await app.button("Save").click();
+      expect(await app.disk("C:\\notes\\numbered.txt")).toBe(`${text}fourth\n`);
+      await app.expectClean("numbered.txt");
+    });
+  }
+  test("line numbers stay fixed horizontally and align with wrapped lines and zoom", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\wide.txt", `${"word ".repeat(100)}\nsecond\nthird`);
+    const numbers = app.page.locator(".cm-lineNumbers .cm-gutterElement:visible");
+    const scroller = app.page.locator(".cm-scroller");
+    await expect(numbers).toHaveText(["1", "2", "3"]);
+    const left = (await numbers.first().boundingBox())!.x;
+    await scroller.evaluate(element => { element.scrollLeft = 200; });
+    await expect.poll(() => scroller.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+    expect(Math.abs((await numbers.first().boundingBox())!.x - left)).toBeLessThan(1);
+    await app.menu("format.wordWrap");
+    await app.menu("format.increaseFont");
+    await expect(numbers).toHaveText(["1", "2", "3"]);
+    const lines = app.page.locator(".cm-content .cm-line");
+    await expect.poll(async () => (await lines.first().boundingBox())!.height / (await lines.nth(1).boundingBox())!.height).toBeGreaterThan(2);
+    await expect.poll(async () => Math.abs((await numbers.nth(1).boundingBox())!.y - (await lines.nth(1).boundingBox())!.y)).toBeLessThan(1);
+    await app.expectClean("wide.txt");
+    await app.open("C:\\notes\\many.txt", Array.from({ length: 120 }, (_, index) => `line ${index + 1}`).join("\n"));
+    await scroller.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(numbers.last()).toHaveText("120");
+    await app.expectClean("many.txt");
+  });
   for (const legacy of [false, true]) {
     test(`${legacy ? "legacy" : "fresh"} settings use Light even on a dark OS`, async ({ app }) => {
       await app.page.emulateMedia({ colorScheme: "dark" });
