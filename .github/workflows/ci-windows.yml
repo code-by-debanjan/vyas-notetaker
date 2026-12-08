@@ -49,7 +49,7 @@ jobs:
       - name: Install Chromium for UI regression tests
         run: npx playwright install chromium
       - name: Test editor defaults, formatting, autocorrect and highlighting UI
-        run: npm run test:e2e -- --grep "Editor defaults and Tab editing|Markdown Bold|Bulleted and numbered lists|English autocorrect|Programming syntax highlighting"
+        run: npm run test:e2e -- --grep "Editor defaults and Tab editing|Markdown Bold|Bulleted and numbered lists|English autocorrect|Programming syntax highlighting|Active file path"
       - name: Test native code
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Audit dependencies

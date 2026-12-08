@@ -176,10 +176,15 @@ dialog button.primary { background: var(--accent); color: var(--accent-contrast)
 .about-dialog { text-align: center; }
 .about-dialog img { display: block; margin: 0 auto 16px; }
 .about-dialog footer { justify-content: center; }
-.status-bar { display: flex; align-items: center; gap: 12px; flex: 0 0 24px; min-width: 0; overflow-x: auto; padding: 0 12px; border-top: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 12px; }
-.status-bar > span { flex-shrink: 0; white-space: nowrap; }
-.status-bar > span + span:not(.save-notice) { padding-left: 12px; border-left: 1px solid var(--border); }
-.status-bar .save-notice { margin-left: auto; }
+.status-bar { display: flex; align-items: center; gap: 12px; flex: 0 0 24px; min-width: 0; overflow: hidden; padding: 0 12px; border-top: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 12px; }
+.status-details { display: flex; align-items: center; gap: 12px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.status-details > span { flex-shrink: 0; white-space: nowrap; }
+.status-details > span + span { padding-left: 12px; border-left: 1px solid var(--border); }
+.status-bar .save-notice { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status-file-path { flex: 1 1 0; min-width: 100px; height: 100%; padding: 0 0 0 12px; border: 0; border-left: 1px solid var(--border); background: transparent; color: inherit; text-align: left; direction: ltr; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-file-path:not(:disabled):hover { background: var(--surface-hover); }
+.file-path-dialog { width: min(640px, calc(100% - 32px)); }
+.file-path-dialog textarea { display: block; width: 100%; margin-top: 8px; padding: 8px; background: var(--bg); color: var(--text); border: 1px solid var(--border); font: inherit; overflow-wrap: anywhere; resize: vertical; }
 dialog select { width: 100%; min-height: 32px; background: var(--bg); color: var(--text); border: 1px solid var(--border); margin: 8px 0; }
 .compare-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .compare-workspace header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; background: var(--surface); }

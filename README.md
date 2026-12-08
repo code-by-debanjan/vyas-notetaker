@@ -27,7 +27,7 @@ A local, offline plain-text editor for notes, checklists, drafts, and everyday t
 
 ## Meet Vyas
 
-Vyas Notetaker is a desktop **plain-text editor** for capturing ideas, editing
+Vyas Notetaker is a desktop **plain-text editor** (initially developed to work as a free alternative to Notepad and Notepad++ for Mac) built on Tauri Rust for capturing ideas, editing
 local text files, keeping several documents open in tabs, and comparing two
 versions of a draft.
 
@@ -35,7 +35,6 @@ It is a **desktop application**, not a hosted website. Your files and settings
 stay on your device, and everyday use needs no account or backend server.
 It is not a rich-text word processor: headings and checkboxes in the screenshots
 are ordinary text, not rendered formatting or interactive task widgets.
-
 | Explore | What you can do |
 | --- | --- |
 | **Tabbed documents** | Keep several notes open in rounded, subtly raised tabs, reorder them, and switch without leaving the workspace. |
@@ -135,7 +134,10 @@ sha256sum downloaded-file.AppImage
    size, or enable **Word Wrap** from the Format menu.
 
 The status bar shows your cursor's line and column, text encoding, line-ending
-style, and zoom level.
+style, language, zoom level and the selected file's absolute path. Long paths
+end in an ellipsis. Double-click the path to view it in full and use **Copy path**
+to copy it to the clipboard; keyboard users can focus the path and press Enter
+or Space. Untitled notes show **Not saved yet** until saved.
 
 **Next:** open a second file and try **Compare Files**, or see the
 [keyboard shortcuts](#keyboard-essentials).

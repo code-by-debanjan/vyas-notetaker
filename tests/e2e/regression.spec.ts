@@ -476,6 +476,126 @@ test.describe("File management", () => {
   });
 });
 
+test.describe("Active file path", () => {
+  for (const [theme, root] of [["light", "C:\\work\\"], ["dark", "/home/demo/"]] as const) {
+    test(`long absolute paths are ellipsized and copy in full in ${theme}`, async ({ app }) => {
+      await app.boot({ settings: { theme, fontSize: 14, wordWrap: false, draftCaching: true } });
+      const separator = theme === "light" ? "\\" : "/";
+      const path = `${root}${Array(16).fill("Shared projects & release drafts").join(separator)}${separator}notes.bash`;
+      await app.open(path, "echo ready");
+      const display = app.page.locator(".status-file-path");
+      await expect(display).toHaveText(path);
+      await expect(display).toHaveCSS("text-overflow", "ellipsis");
+      await expect(display).toHaveCSS("white-space", "nowrap");
+      await expect.poll(() => display.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+      await app.page.setViewportSize({ width: 640, height: 700 });
+      await expect(display).toBeVisible();
+      const bounds = (await display.boundingBox())!;
+      expect(bounds.width).toBeGreaterThanOrEqual(100);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(640);
+      expect(await app.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
+      const dialog = app.page.getByRole("dialog", { name: "Full file path", exact: true });
+      await display.click();
+      await expect(dialog).toHaveCount(0);
+      await display.dblclick();
+      const value = dialog.getByRole("textbox", { name: "Absolute file path" });
+      await expect(value).toHaveValue(path);
+      await expect(value).toHaveAttribute("readonly", "");
+      await dialog.getByRole("button", { name: "Copy path", exact: true }).click();
+      await expect.poll(() => app.page.evaluate(() => window.__FAKE__.clipboard)).toBe(path);
+      await expect(dialog.getByRole("status")).toHaveText("Path copied to clipboard.");
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(display).toBeFocused();
+      await app.expectText("echo ready");
+      await app.expectClean("notes.bash");
+      expect(await app.disk(path)).toBe("echo ready");
+      await expect(app.button("Paste")).toBeEnabled();
+    });
+  }
+  test("unsaved tabs, Save As, rename and tab changes show the correct current path", async ({ app }) => {
+    await app.boot();
+    const display = app.page.locator(".status-file-path");
+    await expect(display).toHaveText("Not saved yet");
+    await expect(display).toBeDisabled();
+    await app.type("draft text");
+    await app.queueDialog("C:\\notes\\first.txt");
+    await app.button("Save").click();
+    await expect(display).toHaveText("C:\\notes\\first.txt");
+    await app.menu("file.rename");
+    const prompt = app.page.getByRole("dialog", { name: "Rename file" });
+    await prompt.getByLabel("File name").fill("renamed.txt");
+    await prompt.getByRole("button", { name: "Rename", exact: true }).click();
+    await expect(display).toHaveText("C:\\notes\\renamed.txt");
+    await app.open("C:\\other\\second.txt", "second");
+    await expect(display).toHaveText("C:\\other\\second.txt");
+    await app.tab("renamed.txt").click();
+    await expect(display).toHaveText("C:\\notes\\renamed.txt");
+    await app.queueDialog("C:\\notes\\saved-copy.txt");
+    await app.menu("file.saveAs");
+    await expect(display).toHaveText("C:\\notes\\saved-copy.txt");
+    await app.queueDialog("C:\\backup\\copy.txt");
+    await app.menu("file.saveCopy");
+    expect(await app.disk("C:\\backup\\copy.txt")).toBe("draft text");
+    await expect(display).toHaveText("C:\\notes\\saved-copy.txt");
+    await app.button("New").click();
+    await expect(display).toHaveText("Not saved yet");
+    await expect(display).toBeDisabled();
+  });
+  test("keyboard activation opens the complete path and Escape restores focus", async ({ app }) => {
+    await app.boot();
+    const path = "C:\\notes\\R\u00e9sum\u00e9 & drafts.txt";
+    await app.open(path, "unchanged");
+    const display = app.page.locator(".status-file-path");
+    for (const key of ["Enter", "Space"]) {
+      await display.focus();
+      await display.press(key);
+      const dialog = app.page.getByRole("dialog", { name: "Full file path", exact: true });
+      await expect(dialog.getByRole("textbox", { name: "Absolute file path" })).toHaveValue(path);
+      await app.page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(display).toBeFocused();
+    }
+    await app.expectClean("R\u00e9sum\u00e9 & drafts.txt");
+    expect(await app.disk(path)).toBe("unchanged");
+  });
+  test("clipboard failure is reported without a false copied message, and retry works", async ({ app }) => {
+    await app.boot();
+    const path = "C:\\notes\\copy.txt";
+    await app.open(path, "notes");
+    await app.page.locator(".status-file-path").dblclick();
+    const dialog = app.page.getByRole("dialog", { name: "Full file path", exact: true });
+    await app.page.evaluate(() => {
+      window.__FAKE__.clipboard = "existing clipboard";
+      window.__FAKE__.failNext.set("plugin:clipboard-manager|write_text", { kind: "permission", message: "Clipboard access denied." });
+    });
+    await dialog.getByRole("button", { name: "Copy path", exact: true }).click();
+    await expect(app.errorDialog).toContainText("Clipboard access denied.");
+    expect(await app.page.evaluate(() => window.__FAKE__.clipboard)).toBe("existing clipboard");
+    await app.errorDialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog.getByRole("status")).toBeEmpty();
+    await dialog.getByRole("button", { name: "Copy path", exact: true }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Path copied to clipboard.");
+    expect(await app.page.evaluate(() => window.__FAKE__.clipboard)).toBe(path);
+  });
+  test("restored saved and untitled tabs retain their path identity", async ({ app }) => {
+    const tab = { encoding: "utf-8", bom: false, eol: "LF", anchor: 0, head: 0, top: 0, left: 0 };
+    const path = "/home/demo/notes/restored.txt";
+    await app.boot({
+      files: { [path]: "saved note" },
+      drafts: { draft: "unsaved note" },
+      workspace: { version: 1, activeId: "saved", draftCaching: true, tabs: [
+        { ...tab, id: "saved", path, name: "restored.txt", isDirty: false, hasDraft: false },
+        { ...tab, id: "draft", path: null, name: "Untitled-7", isDirty: true, hasDraft: true },
+      ] },
+    });
+    await expect(app.page.locator(".status-file-path")).toHaveText(path);
+    await app.tab("Untitled-7").click();
+    await expect(app.page.locator(".status-file-path")).toHaveText("Not saved yet");
+    await app.tab("restored.txt").click();
+    await expect(app.page.locator(".status-file-path")).toHaveText(path);
+  });
+});
+
 test.describe("Format and preferences", () => {
   test("word wrap toggles line wrapping", async ({ app }) => {
     await app.boot();
