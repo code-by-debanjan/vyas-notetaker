@@ -653,6 +653,50 @@ test.describe("Format and preferences", () => {
     await app.menu("format.resetFont"); await expect.poll(size).toBe("14px");
     await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.fontSize)).toBe(14);
   });
+  test("Ctrl+wheel adjusts and saves editor font size without changing normal scrolling", async ({ app }) => {
+    await app.boot();
+    const editor = app.page.locator(".cm-content");
+    const size = () => app.page.evaluate(() => document.documentElement.style.getPropertyValue("--editor-size"));
+    const wheel = (options: WheelEventInit) => editor.evaluate((element, options) => {
+      const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...options });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, options);
+    expect(await wheel({ deltaY: -100 })).toBe(false);
+    expect(await wheel({ deltaY: 0, ctrlKey: true })).toBe(false);
+    expect(await wheel({ deltaY: -100, ctrlKey: true, shiftKey: true })).toBe(false);
+    await expect.poll(size).toBe("14px");
+    await editor.hover();
+    await app.page.keyboard.down("Control");
+    await app.page.mouse.wheel(0, -100);
+    await expect.poll(size).toBe("16px");
+    await app.page.mouse.wheel(0, 100);
+    await expect.poll(size).toBe("14px");
+    await app.page.keyboard.up("Control");
+    expect(await wheel({ deltaY: -100, ctrlKey: true })).toBe(true);
+    await expect(editor).toHaveCSS("font-size", "16px");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.fontSize)).toBe(16);
+    const saved = await app.page.evaluate(() => window.__FAKE__.settings);
+    await app.page.addInitScript(saved => { window.__FAKE__.settings = saved; }, saved);
+    await app.page.reload();
+    await expect.poll(size).toBe("16px");
+    await expect(app.page.locator(".cm-content")).toHaveCSS("font-size", "16px");
+  });
+  test("Ctrl+wheel uses the shared font setting in both comparison panes", async ({ app }) => {
+    await app.boot();
+    await app.open("C:\\notes\\compare.txt", "comparison");
+    await app.menu("tools.compare");
+    await app.page.getByRole("dialog", { name: "Compare Files" }).getByRole("button", { name: "Compare", exact: true }).click();
+    const panes = app.page.locator(".compare-panes .cm-content");
+    await expect(panes).toHaveCount(2);
+    await panes.first().hover();
+    await app.page.keyboard.down("Control");
+    await app.page.mouse.wheel(0, -100);
+    await app.page.keyboard.up("Control");
+    await expect(panes.first()).toHaveCSS("font-size", "16px");
+    await expect(panes.last()).toHaveCSS("font-size", "16px");
+    await expect.poll(() => app.page.evaluate(() => window.__FAKE__.settings?.fontSize)).toBe(16);
+  });
   test("preferences theme is applied and saved", async ({ app }) => {
     await app.boot();
     await app.menu("app.preferences");
