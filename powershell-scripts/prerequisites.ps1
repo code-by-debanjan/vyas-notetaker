@@ -83,8 +83,28 @@ if ($isWindowsHost) {
     Invoke-Check $xcrun @('--find', 'clang') | Out-Null
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $root 'node_modules') '@tauri-apps') 'cli') -PathType Container)) {
-    throw "Project dependencies are missing. Run npm ci in $root."
+$manifest = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+$packageNames = @()
+if ($manifest.dependencies) { $packageNames += @($manifest.dependencies.PSObject.Properties.Name) }
+if ($manifest.devDependencies) { $packageNames += @($manifest.devDependencies.PSObject.Properties.Name) }
+
+$missingPackages = @(
+    foreach ($packageName in $packageNames | Sort-Object -Unique) {
+        $packagePath = Join-Path (Join-Path $root 'node_modules') $packageName
+        if (-not (Test-Path -LiteralPath (Join-Path $packagePath 'package.json') -PathType Leaf)) {
+            $packageName
+        }
+    }
+)
+
+if ($missingPackages.Count -gt 0) {
+    Write-Host "Project dependencies are missing ($($missingPackages -join ', ')). Restoring from package-lock.json..."
+    Push-Location -LiteralPath $root
+    try {
+        Invoke-Check $npm @('ci') | Out-Null
+    } finally {
+        Pop-Location
+    }
 }
 
 if ($Build) {
