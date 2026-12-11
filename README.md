@@ -134,7 +134,9 @@ sha256sum downloaded-file.AppImage
 5. **Find something quickly.** Open **Find**, type a phrase, and move through
    the matches.
 6. **Make it comfortable.** Choose a theme in **Preferences**, adjust the font
-   size, or enable **Word Wrap** from the Format menu.
+   size, or enable **Word Wrap** from the Format menu. Hold **Ctrl** and scroll
+   over an editor or comparison pane to change the font size; it is saved for
+   future sessions.
 
 The status bar shows your cursor's line and column, text encoding, line-ending
 style, language, zoom level and the selected file's right-aligned absolute path.

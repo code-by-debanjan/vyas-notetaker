@@ -55,6 +55,20 @@ test("invalid settings keep the existing error reporting path and are not overwr
   expect(ipc.saveSettings).not.toHaveBeenCalled();
 });
 
+test("a font change made while settings load is saved without losing other preferences", async () => {
+  const saved: Preferences = { wordWrap: true, fontSize: 18, theme: "dark", draftCaching: false, englishAutocorrect: false, syntaxHighlighting: false };
+  let resolve!: (settings: Preferences) => void;
+  vi.mocked(ipc.loadSettings).mockReturnValue(new Promise(res => { resolve = res; }));
+  dispose = installSettings();
+  useSettings.getState().stepFont(1);
+  useSettings.getState().toggleWrap();
+  useSettings.getState().toggleWrap();
+  resolve(saved);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(useSettings.getState()).toMatchObject({ ...saved, fontSize: 16, wordWrap: false });
+  expect(ipc.saveSettings).toHaveBeenLastCalledWith({ ...saved, fontSize: 16, wordWrap: false });
+});
+
 test.each([false, true])("syntax highlighting choice %s survives loading and saving", async syntaxHighlighting => {
   const saved: Preferences = { wordWrap: false, fontSize: 14, theme: "light", draftCaching: true, englishAutocorrect: true, syntaxHighlighting };
   vi.mocked(ipc.loadSettings).mockResolvedValue(saved);

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { commands } from "./commands/registry";
 import { setupCommands } from "./commands/setup";
 import { onMenuCommand, onWindowFocus, onCloseRequested } from "./platform/ipc";
@@ -37,6 +37,7 @@ const FindReplaceDialog = lazy(() => import("./search/FindReplaceDialog").then(m
 
 setupCommands();
 export default function App() {
+  const workspace = useRef<HTMLElement>(null);
   const decodeErrors = useDocuments(state => state.document?.hadErrors);
   const hasDocument = useDocuments(state => !!state.document);
   const missing = useDocuments(state => state.document?.missing);
@@ -57,6 +58,17 @@ export default function App() {
   const syntax = useDocuments(state => state.document?.state.facet(syntaxConfiguration));
   const [languageStatus, setLanguageStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [autocorrectStatus, setAutocorrectStatus] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    const element = workspace.current!;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || !event.deltaY ||
+        !(event.target instanceof Element) || !event.target.closest(".cm-editor")) return;
+      event.preventDefault();
+      useSettings.getState().stepFont(event.deltaY < 0 ? 1 : -1);
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, []);
   useEffect(() => {
     if (!settingsLoaded || !syntaxHighlighting || !needsLanguages) return;
     let disposed = false;
@@ -90,7 +102,7 @@ export default function App() {
     const close = onCloseRequested(kind => { void commands.run(kind === "window" ? "app.closeWindow" : "app.quit").catch(reportError); });
     return () => { fileInputs(); recovery(); search(); settings(); unsubscribe(); shortcuts(); void listener.then(stop => stop()); void focus.then(stop => stop()); void close.then(stop => stop()); };
   }, []);
-  return <main className="workspace" aria-label="Vyas Notetaker workspace">
+  return <main ref={workspace} className="workspace" aria-label="Vyas Notetaker workspace">
     <Toolbar />
     {!comparing && <TabBar />}
     {decodeErrors && <p className="banner" role="alert">Some bytes could not be decoded. Save As to a different file to preserve the original.</p>}
