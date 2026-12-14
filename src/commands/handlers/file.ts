@@ -42,6 +42,9 @@ export function setupFileCommands() {
     useDocuments.getState().add({ ...document, ...metadata, name: path.split(/[\\/]/).pop()! });
   }), enabled: available });
   commands.register("file.save", { run: () => withFileOperation(() => saveDocument()),
-    enabled: () => available() && !!useDocuments.getState().document?.isDirty });
+    enabled: () => {
+      const document = useDocuments.getState().document;
+      return available() && !!document && (document.isDirty || !document.path);
+    } });
   commands.register("file.saveAs", { run: () => withFileOperation(() => saveDocument(true)), enabled: () => available() && !!useDocuments.getState().document });
 }
