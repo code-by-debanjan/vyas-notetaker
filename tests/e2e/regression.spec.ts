@@ -130,6 +130,33 @@ test.describe("Issue 1: opening files", () => {
 });
 
 test.describe("Issue 2: saving files", () => {
+  test("Save works for an empty untitled document and disables after saving", async ({ app }) => {
+    await app.boot();
+    const saveMenuEnabled = () => app.page.evaluate(() => window.__FAKE__.callsTo("set_menu_state")
+      .flatMap((call: { args: { patch: { id: string; enabled?: boolean }[] } }) => call.args.patch)
+      .filter((item: { id: string }) => item.id === "file.save").at(-1)?.enabled);
+    await expect(app.button("Save")).toBeEnabled();
+    await expect.poll(saveMenuEnabled).toBe(true);
+
+    await app.queueDialog(null);
+    await app.page.keyboard.press("Control+s");
+    await expect.poll(() => app.calls("choose_file_path")).toBe(1);
+    await expect(app.button("Save")).toBeEnabled();
+    await app.expectClean("Untitled-1");
+    expect(await app.calls("write_file")).toBe(0);
+
+    await app.queueDialog("C:\\notes\\empty.txt");
+    await app.button("Save").click();
+    await expect.poll(() => app.disk("C:\\notes\\empty.txt")).toBe("");
+    await app.expectClean("empty.txt");
+    await expect(app.button("Save")).toBeDisabled();
+    await expect.poll(saveMenuEnabled).toBe(false);
+
+    await app.menu("file.new");
+    await app.expectActive("Untitled-2");
+    await expect(app.button("Save")).toBeEnabled();
+    await expect.poll(saveMenuEnabled).toBe(true);
+  });
   test("Save writes an edited file to disk and clears the dirty marker", async ({ app }) => {
     await app.boot();
     await app.open("C:\\notes\\alpha.txt", "alpha");
